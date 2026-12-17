@@ -89,19 +89,19 @@ export function CalculatorForm() {
 
   return (
     <FormProvider {...methods}>
-      <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit(submit)}>
-        {errors.workloads?.root?.message && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{errors.workloads.root.message}</p>}
+      <form className="calculator-form" noValidate onSubmit={handleSubmit(submit)}>
+        {errors.workloads?.root?.message && <p role="alert" className="form-root-error">{errors.workloads.root.message}</p>}
         {fields.map((field, index) => (
           <WorkloadCard key={field.fieldKey} index={index} count={fields.length} onRemove={() => { remove(index); setSubmitMessage(""); }} onDuplicate={() => duplicate(index)} />
         ))}
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
-          <button type="button" onClick={add} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-700 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"><Plus size={17} aria-hidden="true" />Add workload</button>
-          <button type="button" onClick={resetAll} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-700"><RotateCcw size={16} aria-hidden="true" />Reset all</button>
+        <div className="workload-controls">
+          <button type="button" onClick={add} className="form-button form-button-add"><Plus size={16} aria-hidden="true" />Add workload</button>
+          <button type="button" onClick={resetAll} className="form-button"><RotateCcw size={15} aria-hidden="true" />Reset all</button>
         </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <button type="submit" disabled={!hydrated || isSubmitting} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-wait disabled:opacity-60 sm:w-auto"><Sparkles size={17} aria-hidden="true" />Calculate savings</button>
-          {submitMessage && <p role="status" aria-live="polite" className="max-w-xl text-sm text-emerald-900">{submitMessage}</p>}
-          <p className="text-xs text-slate-500">Calculation validates and prepares your inputs. No savings estimate is generated yet.</p>
+        <div className="submit-area">
+          <button type="submit" disabled={!hydrated || isSubmitting} className="submit-button"><Sparkles size={16} aria-hidden="true" />Calculate savings</button>
+          {submitMessage && <p role="status" aria-live="polite" className="submit-status">{submitMessage}</p>}
+          <p className="submit-note">Calculation validates and prepares your inputs. No savings estimate is generated yet.</p>
         </div>
       </form>
     </FormProvider>
