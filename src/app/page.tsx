@@ -15,19 +15,19 @@ const costConcerns = [
 ];
 
 const methods = [
-  { number: "01", name: "Quality-aware model selection", detail: "Match a workload to a model that meets its quality bar. The future engine will need evaluation evidence; TokenWise does not rank models today." },
-  { number: "02", name: "Prompt caching", detail: "Repeated prompt prefixes may cost less when a provider supports caching and the request meets its rules." },
-  { number: "03", name: "Batch processing", detail: "Requests that can wait may qualify for different pricing when the provider offers batch processing for that model." },
-  { number: "04", name: "Intelligent model routing", detail: "A routing policy can select models by task and quality threshold, with fallbacks for requests that need them." },
-  { number: "05", name: "Committed capacity", detail: "A commitment discount is only a hypothetical scenario here. Real terms depend on provider contracts, usage and eligibility." },
+  { number: "01", name: "Quality-aware model selection", detail: "The engine screens alternatives using task-specific catalog heuristics. These tiers are not benchmark guarantees; validate candidates with representative prompts.", status: "ENGINE ESTIMATE" },
+  { number: "02", name: "Prompt caching", detail: "The estimate uses repeated input-prefix share, documented provider prices and an explicit cache-hit assumption. Unsupported combinations are excluded.", status: "CONDITIONAL ESTIMATE" },
+  { number: "03", name: "Batch processing", detail: "Only the entered eligible request share and verified model-specific batch prices enter the estimate.", status: "CONDITIONAL ESTIMATE" },
+  { number: "04", name: "Intelligent model routing", detail: "Routing uses an assumed easier-request share and keeps the selected quality screen. A full replacement can dominate routing under that same-threshold rule.", status: "ASSUMPTION-BASED" },
+  { number: "05", name: "Committed capacity", detail: "A flat 20% list-price scenario is shown separately. It is not provider pricing, and minimum spend or unused capacity can offset it.", status: "HYPOTHETICAL" },
 ];
 
 const faqs = [
-  { question: "Is TokenWise free to use?", answer: "Yes. The workload form and model catalog are available without an account. The current calculator validates and saves workload details locally, but does not generate savings recommendations." },
-  { question: "How accurate is this?", answer: "The catalog records published rates and their source notes. Provider bills can vary with model version, region, usage tier, context, cache eligibility, batch rules and contract terms. The optimization engine is not implemented, so TokenWise does not calculate estimates yet." },
+  { question: "Is TokenWise free to use?", answer: "Yes. The workload form and deterministic cost estimates are available without an account. Workload entries remain in local storage in this browser." },
+  { question: "How accurate is this?", answer: "Results are estimates based on catalog prices and explicit assumptions. Real invoices can differ due to long-prompt distribution, provider tier, region, cache misses, contract terms and price changes. Model quality tiers are screening heuristics, not equivalent-output guarantees." },
   { question: "Is my data stored?", answer: "Workload entries are saved in localStorage in this browser so they remain after a refresh. They are not sent to a TokenWise server. Clearing this browser's site data removes the saved draft." },
   { question: "Which AI providers are supported?", answer: "The catalog includes OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek and Together AI. Inclusion in the catalog does not imply a partnership or endorsement." },
-  { question: "Will switching models affect output quality?", answer: "It can. Model behavior differs by task and prompt. TokenWise does not make quality claims or recommend a replacement yet; teams should test candidate models against their own evaluations." },
+  { question: "Will switching models affect output quality?", answer: "It can. The engine uses task-specific quality heuristics, not prompt-level benchmarks. Test any candidate with representative workloads and your own quality checks before switching production traffic." },
 ];
 
 function BrandMark({ className = "brand-mark" }: { className?: string }) {
@@ -150,19 +150,19 @@ export default function Home() {
         </section>
 
         <section className="section process-section" id="how-it-works" aria-labelledby="process-title">
-          <div className="section-heading"><div><p className="eyebrow"><span className="eyebrow-rule" /> A PRACTICAL SEQUENCE</p><h2 id="process-title">From workload<br />to <em>clearer choices.</em></h2></div><p className="section-aside">The first step is available today. Cost analysis and recommendations are planned work, not current outputs.</p></div>
+          <div className="section-heading"><div><p className="eyebrow"><span className="eyebrow-rule" /> A PRACTICAL SEQUENCE</p><h2 id="process-title">From workload<br />to <em>clearer choices.</em></h2></div><p className="section-aside">The calculator now compares deterministic estimates. Quality outcomes, provider invoices and saved reports still require independent verification or future services.</p></div>
           <div className="process-list">
             <article className="process-step"><span className="process-number">01</span><div className="process-symbol"><Braces size={19} aria-hidden="true" /></div><div><h3>Describe your workload</h3><p>Enter model usage, request volumes, token consumption and quality requirements. The calculator validates and saves this profile in your browser.</p></div><span className="step-state is-available">Available</span></article>
-            <article className="process-step"><span className="process-number">02</span><div className="process-symbol"><Scale size={19} aria-hidden="true" /></div><div><h3>Analyze your costs</h3><p>Future analysis is intended to compare published model pricing and evaluate suitable strategies against each workload.</p></div><span className="step-state">Planned</span></article>
-            <article className="process-step"><span className="process-number">03</span><div className="process-symbol"><ChartNoAxesCombined size={19} aria-hidden="true" /></div><div><h3>Discover potential savings</h3><p>Estimated savings, recommendations and shareable reports depend on a future cost engine. No results are generated today.</p></div><span className="step-state">Planned</span></article>
+            <article className="process-step"><span className="process-number">02</span><div className="process-symbol"><Scale size={19} aria-hidden="true" /></div><div><h3>Analyze your costs</h3><p>The deterministic engine compares catalog prices and applies eligible model, cache and batch scenarios under documented assumptions.</p></div><span className="step-state is-available">Available</span></article>
+            <article className="process-step"><span className="process-number">03</span><div className="process-symbol"><ChartNoAxesCombined size={19} aria-hidden="true" /></div><div><h3>Review potential savings</h3><p>See per-workload estimates, quality-screened alternatives, incremental attribution and the assumptions behind each result. Reports are not saved to a server.</p></div><span className="step-state is-available">Available</span></article>
           </div>
         </section>
 
         <section className="method-section" id="methodology" aria-labelledby="method-title">
           <div className="section method-inner">
-            <div className="method-heading"><p className="eyebrow"><span className="eyebrow-rule" /> COST LEVERS, WITH CONDITIONS</p><h2 id="method-title">Methods worth<br /><em>measuring.</em></h2><p>Each lever depends on workload behavior and provider terms. TokenWise has not implemented strategy evaluation or savings calculations yet.</p></div>
+            <div className="method-heading"><p className="eyebrow"><span className="eyebrow-rule" /> COST LEVERS, WITH CONDITIONS</p><h2 id="method-title">Methods worth<br /><em>measuring.</em></h2><p>Each estimate depends on workload behavior, quality heuristics and provider terms. The report exposes assumptions and keeps hypothetical commitment savings separate.</p></div>
             <div className="method-table">
-              {methods.map((method) => <article className="method-row" key={method.number}><span className="row-number">{method.number}</span><h3>{method.name}</h3><p>{method.detail}</p><span className="method-status">PLANNED</span></article>)}
+              {methods.map((method) => <article className="method-row" key={method.number}><span className="row-number">{method.number}</span><h3>{method.name}</h3><p>{method.detail}</p><span className="method-status">{method.status}</span></article>)}
             </div>
           </div>
         </section>

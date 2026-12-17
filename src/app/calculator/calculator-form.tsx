@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, RotateCcw, Sparkles } from "lucide-react";
@@ -29,6 +30,8 @@ export function CalculatorForm() {
   const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
   const [engineError, setEngineError] = useState("");
   const lastValues = useRef("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const methods = useForm<WorkloadFormValues, unknown, ValidatedWorkloads>({
     resolver: zodResolver(workloadsSchema),
     defaultValues: { workloads: [createWorkload("workload-initial")] },
@@ -37,6 +40,10 @@ export function CalculatorForm() {
   const { control, handleSubmit, getValues, reset, formState: { errors, isSubmitting } } = methods;
   const { fields, append, remove, insert } = useFieldArray({ control, name: "workloads", keyName: "fieldKey" });
   const watched = useWatch({ control, name: "workloads" });
+  const parsedWatched = workloadsSchema.safeParse({ workloads: watched });
+  const analyzedWorkloads = engineResult ? JSON.stringify(engineResult.workloads.map((item) => item.workload)) : "";
+  const currentWorkloads = parsedWatched.success ? JSON.stringify(parsedWatched.data.workloads) : "invalid-workload-input";
+  const resultIsStale = Boolean(engineResult && currentWorkloads !== analyzedWorkloads);
 
   useEffect(() => {
     try {
@@ -71,7 +78,6 @@ export function CalculatorForm() {
     if (!hydrated) return;
     const snapshot = JSON.stringify(watched);
     if (lastValues.current && snapshot !== lastValues.current) {
-      setEngineResult(null);
       setEngineError("");
     }
     lastValues.current = snapshot;
@@ -80,13 +86,11 @@ export function CalculatorForm() {
   function duplicate(index: number) {
     const values = getValues(`workloads.${index}`);
     insert(index + 1, { ...values, id: newId() });
-    setEngineResult(null);
     setEngineError("");
   }
 
   function add() {
     append(createWorkload(newId()));
-    setEngineResult(null);
     setEngineError("");
   }
 
@@ -102,29 +106,47 @@ export function CalculatorForm() {
     setEngineError("");
     try {
       setEngineResult(optimizeWorkloads(validated.workloads));
+      window.requestAnimationFrame(() => {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        resultsRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      });
     } catch (error) {
-      setEngineResult(null);
       setEngineError(error instanceof Error ? error.message : "The cost estimate could not be calculated. Review the workload and try again.");
     }
   }
 
+  function editWorkload() {
+    const heading = document.getElementById("calculator-title");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    heading?.focus({ preventScroll: true });
+  }
+
+  function recalculate() {
+    formRef.current?.requestSubmit();
+  }
+
+  function onFormSubmit(event: FormEvent<HTMLFormElement>) {
+    void handleSubmit(submit)(event);
+  }
+
   return (
     <FormProvider {...methods}>
-      <form className="calculator-form" noValidate onSubmit={handleSubmit(submit)}>
+      <form id="calculator-workloads" ref={formRef} className="calculator-form" noValidate onSubmit={onFormSubmit}>
         {errors.workloads?.root?.message && <p role="alert" className="form-root-error">{errors.workloads.root.message}</p>}
         {fields.map((field, index) => (
-          <WorkloadCard key={field.fieldKey} index={index} count={fields.length} onRemove={() => { remove(index); setEngineResult(null); setEngineError(""); }} onDuplicate={() => duplicate(index)} />
+          <WorkloadCard key={field.fieldKey} index={index} count={fields.length} onRemove={() => { remove(index); setEngineError(""); }} onDuplicate={() => duplicate(index)} />
         ))}
         <div className="workload-controls">
           <button type="button" onClick={add} className="form-button"><Plus size={16} aria-hidden="true" />Add workload</button>
           <button type="button" onClick={resetAll} className="form-button"><RotateCcw size={15} aria-hidden="true" />Reset all</button>
         </div>
         <div className="submit-area">
-          <button type="submit" disabled={!hydrated || isSubmitting} className="submit-button"><Sparkles size={16} aria-hidden="true" />Calculate savings</button>
+          <button type="submit" disabled={!hydrated || isSubmitting} className="submit-button"><Sparkles size={16} aria-hidden="true" />{engineResult ? "Recalculate savings" : "Calculate savings"}</button>
           {engineError && <p role="alert" className="submit-error">{engineError}</p>}
           <p className="submit-note">Deterministic estimates use the saved price catalog and clearly stated assumptions; no model API is called.</p>
         </div>
-        {engineResult && <ResultsSummary result={engineResult} />}
+        {engineResult && <div ref={resultsRef}><ResultsSummary result={engineResult} stale={resultIsStale} onEdit={editWorkload} onRecalculate={recalculate} /></div>}
       </form>
     </FormProvider>
   );

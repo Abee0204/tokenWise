@@ -6,7 +6,7 @@ import { CalculatorForm } from "./calculator-form";
 
 export const metadata: Metadata = {
   title: "Workload calculator | TokenWise",
-  description: "Describe your current LLM workloads and prepare them for cost analysis.",
+  description: "Compare deterministic LLM workload cost estimates using published prices and documented assumptions.",
 };
 
 export default function CalculatorPage() {
@@ -18,8 +18,8 @@ export default function CalculatorPage() {
           <Link href="/" className="calculator-back"><ArrowLeft size={15} aria-hidden="true" />Back to TokenWise</Link>
           <header className="calculator-intro">
             <p className="eyebrow"><span className="eyebrow-rule" /> WORKLOAD PROFILE</p>
-            <h1>Tell us how you use AI.</h1>
-            <p>Add the workloads you want to understand. Your entries stay in this browser, and you can edit them any time.</p>
+            <h1 id="calculator-title" tabIndex={-1}>Tell us how you use AI.</h1>
+            <p>Add the workloads you want to analyze. TokenWise estimates costs from published pricing and documented assumptions. Your entries stay in this browser, and you can edit them any time.</p>
             <span className="local-save-note"><ShieldCheck size={15} aria-hidden="true" />Saved locally on this device</span>
           </header>
           <CalculatorForm />

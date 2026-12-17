@@ -22,11 +22,11 @@ No social proof is included. TokenWise has no represented customer endorsements,
 
 ### Is TokenWise free to use?
 
-Yes. The workload form and model catalog are available without an account. The current calculator validates and saves workload details locally, but does not generate savings recommendations.
+Yes. The workload form, model catalog and deterministic cost estimates are available without an account. Workload entries remain in local storage in this browser.
 
 ### How accurate is this?
 
-The catalog records published rates and their source notes. Provider bills can vary with model version, region, usage tier, context, cache eligibility, batch rules and contract terms. The optimization engine is not implemented, so TokenWise does not calculate estimates yet.
+Results are estimates based on catalog prices and explicit assumptions. Real invoices can differ due to long-prompt distribution, provider tier, region, cache misses, contract terms and price changes. Model quality tiers are screening heuristics, not equivalent-output guarantees.
 
 ### Is my data stored?
 
@@ -38,13 +38,13 @@ The catalog includes OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek and Tog
 
 ### Will switching models affect output quality?
 
-It can. Model behavior differs by task and prompt. TokenWise does not make quality claims or recommend a replacement yet; teams should test candidate models against their own evaluations.
+It can. The engine uses task-specific quality heuristics, not prompt-level benchmarks. Test any candidate with representative workloads and your own quality checks before switching production traffic.
 
 ## Design and implementation notes
 
 - The Espresso Brown palette uses a dark espresso base, warm text, muted olive controls, terracotta details and thin brown dividers. No white surfaces, gradients, glow or stock imagery are used.
 - Instrument Serif is used for editorial headings, DM Sans for interface copy and IBM Plex Mono for prices and data labels. Next.js `next/font` self-hosts optimized font files at build time.
 - The hero analysis panel and architectural diagrams are built with semantic HTML, CSS and inline line art. Their example costs ($2,400 current, $1,560 optimized, $840 monthly, $10,080 annual and 35%) are explicitly illustrative arithmetic, not engine results.
-- The calculator's React Hook Form, Zod validation, model catalog, provider-dependent model list, workload actions, and localStorage schema were preserved. Only its presentation and accessible navigation shell changed.
-- The current app validates and saves workload profiles. Cost comparisons, strategy evaluation, recommendations and shareable reports remain unimplemented. Optimization method descriptions are explanatory; cache, batch and commitment eligibility varies by provider, model and terms.
+- The calculator's React Hook Form, Zod validation, model catalog, provider-dependent model list, workload actions and localStorage schema remain the source of workload data for the deterministic results dashboard.
+- The engine estimates baseline and optimized costs from catalog prices and documented assumptions. Quality screens are heuristics; provider bills, cache hits and real output quality are not guaranteed. Commitment is a separate hypothetical scenario. Reports are displayed locally and are not saved to a server.
 - Footer links point to real sections, the calculator, and the existing GitHub repository. No fake legal or social links were added.
