@@ -32,6 +32,8 @@ export type PromptCacheWriteOption = {
 
 export type ModelPricing = {
   currency: "USD";
+  /** Above this average input length, these standard rates no longer apply. */
+  standardPricingMaxInputTokens?: number;
   inputPricePerMillionTokens: number;
   outputPricePerMillionTokens: number;
   promptCaching: {
@@ -58,6 +60,10 @@ export type AIModel = {
   providerId: AIProviderId;
   category: ModelCategory;
   qualityTier: ModelQualityTier;
+  /** Verified API context limit. Missing/null means unknown and excludes this model as a recommendation candidate. */
+  contextWindowTokens?: number | null;
+  /** Canonical catalog model when this API ID is an alias. */
+  aliasOf?: string;
   pricing: ModelPricing;
 };
 

@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, RotateCcw, Sparkles } from "lucide-react";
 import { getDefaultModelId, isModelForProvider } from "@/lib/tokenwise/model-catalog";
 import { AI_PROVIDER_IDS, QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/tokenwise/types";
 import { savedDraftSchema, STORAGE_KEY, STORAGE_VERSION, workloadsSchema, type WorkloadFormValues, type ValidatedWorkloads } from "@/lib/tokenwise/workload-schema";
+import { optimizeWorkloads, type EngineResult } from "@/lib/tokenwise/engine";
 import { WorkloadCard } from "@/components/calculator/workload-card";
+import { ResultsSummary } from "@/components/calculator/results-summary";
 
 function createWorkload(id: string) {
   return {
@@ -19,12 +21,14 @@ function createWorkload(id: string) {
 }
 
 function newId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `workload-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "workload-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
 export function CalculatorForm() {
   const [hydrated, setHydrated] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState("");
+  const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
+  const [engineError, setEngineError] = useState("");
+  const lastValues = useRef("");
   const methods = useForm<WorkloadFormValues, unknown, ValidatedWorkloads>({
     resolver: zodResolver(workloadsSchema),
     defaultValues: { workloads: [createWorkload("workload-initial")] },
@@ -63,28 +67,45 @@ export function CalculatorForm() {
     } catch { /* The form still works when browser storage is disabled or full. */ }
   }, [hydrated, watched]);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    const snapshot = JSON.stringify(watched);
+    if (lastValues.current && snapshot !== lastValues.current) {
+      setEngineResult(null);
+      setEngineError("");
+    }
+    lastValues.current = snapshot;
+  }, [hydrated, watched]);
+
   function duplicate(index: number) {
     const values = getValues(`workloads.${index}`);
     insert(index + 1, { ...values, id: newId() });
-    setSubmitMessage("");
+    setEngineResult(null);
+    setEngineError("");
   }
 
   function add() {
     append(createWorkload(newId()));
-    setSubmitMessage("");
+    setEngineResult(null);
+    setEngineError("");
   }
 
   function resetAll() {
     if (!window.confirm("Reset all workloads and clear the saved draft on this device?")) return;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* Resetting form state still works if storage is blocked. */ }
     reset({ workloads: [createWorkload(newId())] });
-    setSubmitMessage("");
+    setEngineResult(null);
+    setEngineError("");
   }
 
   function submit(validated: ValidatedWorkloads) {
-    // This normalized payload is the boundary for the future deterministic cost engine.
-    const workloads = validated.workloads;
-    setSubmitMessage(`${workloads.length} workload${workloads.length === 1 ? "" : "s"} validated. The optimization engine is not implemented yet.`);
+    setEngineError("");
+    try {
+      setEngineResult(optimizeWorkloads(validated.workloads));
+    } catch (error) {
+      setEngineResult(null);
+      setEngineError(error instanceof Error ? error.message : "The cost estimate could not be calculated. Review the workload and try again.");
+    }
   }
 
   return (
@@ -92,17 +113,18 @@ export function CalculatorForm() {
       <form className="calculator-form" noValidate onSubmit={handleSubmit(submit)}>
         {errors.workloads?.root?.message && <p role="alert" className="form-root-error">{errors.workloads.root.message}</p>}
         {fields.map((field, index) => (
-          <WorkloadCard key={field.fieldKey} index={index} count={fields.length} onRemove={() => { remove(index); setSubmitMessage(""); }} onDuplicate={() => duplicate(index)} />
+          <WorkloadCard key={field.fieldKey} index={index} count={fields.length} onRemove={() => { remove(index); setEngineResult(null); setEngineError(""); }} onDuplicate={() => duplicate(index)} />
         ))}
         <div className="workload-controls">
-          <button type="button" onClick={add} className="form-button form-button-add"><Plus size={16} aria-hidden="true" />Add workload</button>
+          <button type="button" onClick={add} className="form-button"><Plus size={16} aria-hidden="true" />Add workload</button>
           <button type="button" onClick={resetAll} className="form-button"><RotateCcw size={15} aria-hidden="true" />Reset all</button>
         </div>
         <div className="submit-area">
           <button type="submit" disabled={!hydrated || isSubmitting} className="submit-button"><Sparkles size={16} aria-hidden="true" />Calculate savings</button>
-          {submitMessage && <p role="status" aria-live="polite" className="submit-status">{submitMessage}</p>}
-          <p className="submit-note">Calculation validates and prepares your inputs. No savings estimate is generated yet.</p>
+          {engineError && <p role="alert" className="submit-error">{engineError}</p>}
+          <p className="submit-note">Deterministic estimates use the saved price catalog and clearly stated assumptions; no model API is called.</p>
         </div>
+        {engineResult && <ResultsSummary result={engineResult} />}
       </form>
     </FormProvider>
   );

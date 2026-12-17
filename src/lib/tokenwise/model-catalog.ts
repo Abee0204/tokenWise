@@ -29,8 +29,10 @@ export const MODEL_CATALOG = [
     providerId: "openai",
     category: "reasoning",
     qualityTier: "flagship",
+    contextWindowTokens: 1050000,
     pricing: {
       currency: "USD",
+      standardPricingMaxInputTokens: 272000,
       inputPricePerMillionTokens: 8,
       outputPricePerMillionTokens: 40,
       promptCaching: {
@@ -60,8 +62,10 @@ export const MODEL_CATALOG = [
     providerId: "openai",
     category: "general-purpose",
     qualityTier: "mid-tier",
+    contextWindowTokens: 1050000,
     pricing: {
       currency: "USD",
+      standardPricingMaxInputTokens: 272000,
       inputPricePerMillionTokens: 1,
       outputPricePerMillionTokens: 5,
       promptCaching: {
@@ -91,8 +95,10 @@ export const MODEL_CATALOG = [
     providerId: "openai",
     category: "fast",
     qualityTier: "smallest",
+    contextWindowTokens: 1050000,
     pricing: {
       currency: "USD",
+      standardPricingMaxInputTokens: 272000,
       inputPricePerMillionTokens: 0.1,
       outputPricePerMillionTokens: 0.5,
       promptCaching: {
@@ -122,6 +128,7 @@ export const MODEL_CATALOG = [
     providerId: "anthropic",
     category: "reasoning",
     qualityTier: "flagship",
+    contextWindowTokens: 1000000,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 8,
@@ -153,6 +160,7 @@ export const MODEL_CATALOG = [
     providerId: "anthropic",
     category: "reasoning",
     qualityTier: "mid-tier",
+    contextWindowTokens: 1000000,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 4,
@@ -184,6 +192,7 @@ export const MODEL_CATALOG = [
     providerId: "anthropic",
     category: "general-purpose",
     qualityTier: "mid-tier",
+    contextWindowTokens: 1000000,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 2,
@@ -215,8 +224,10 @@ export const MODEL_CATALOG = [
     providerId: "anthropic",
     category: "fast",
     qualityTier: "smallest",
+    contextWindowTokens: 1000000,
     pricing: {
       currency: "USD",
+      standardPricingMaxInputTokens: 100000,
       inputPricePerMillionTokens: 0.1,
       outputPricePerMillionTokens: 0.5,
       promptCaching: {
@@ -246,6 +257,7 @@ export const MODEL_CATALOG = [
     providerId: "google-gemini",
     category: "reasoning",
     qualityTier: "flagship",
+    contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 4,
@@ -274,6 +286,7 @@ export const MODEL_CATALOG = [
     providerId: "google-gemini",
     category: "general-purpose",
     qualityTier: "mid-tier",
+    contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 3,
@@ -302,6 +315,7 @@ export const MODEL_CATALOG = [
     providerId: "google-gemini",
     category: "fast",
     qualityTier: "smallest",
+    contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 1.5,
@@ -330,6 +344,7 @@ export const MODEL_CATALOG = [
     providerId: "mistral",
     category: "reasoning",
     qualityTier: "flagship",
+    contextWindowTokens: 1000000,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 0.7,
@@ -358,6 +373,7 @@ export const MODEL_CATALOG = [
     providerId: "mistral",
     category: "general-purpose",
     qualityTier: "mid-tier",
+    contextWindowTokens: 262144,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 0.15,
@@ -386,6 +402,7 @@ export const MODEL_CATALOG = [
     providerId: "mistral",
     category: "fast",
     qualityTier: "smallest",
+    contextWindowTokens: 262144,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 0.1,
@@ -410,17 +427,18 @@ export const MODEL_CATALOG = [
   model({
     id: "deepseek:deepseek-v4-pro",
     apiModelId: "deepseek-v4-pro",
-      displayName: "DeepSeek V4 Pro (legacy alias)",
+    displayName: "DeepSeek V4 Pro",
     providerId: "deepseek",
     category: "reasoning",
     qualityTier: "mid-tier",
+    contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
-      inputPricePerMillionTokens: 0.3,
-      outputPricePerMillionTokens: 1.2,
+      inputPricePerMillionTokens: 1.32,
+      outputPricePerMillionTokens: 3.96,
       promptCaching: {
         availability: "supported",
-        readPricePerMillionTokens: 0.006,
+        readPricePerMillionTokens: 0.044,
         writeOptions: [],
         notes: ["Disk prompt cache is automatic. Cache pricing varies by peak/off-peak period."],
       },
@@ -430,7 +448,7 @@ export const MODEL_CATALOG = [
         outputPricePerMillionTokens: null,
         notes: ["The official DeepSeek model-pricing page does not publish a batch price or clear batch-API availability for this model."],
       },
-      restrictions: ["As of the December 2026 provider notice, requests using this legacy ID route to V4.1 Flash and are billed at Flash rates until V4.1 Pro launches.", "Flash rates shown are peak rates; off-peak rates are $0.15 input, $0.60 output, and $0.003 cache hit per million tokens."],
+      restrictions: ["Rates shown are peak rates; off-peak rates are $0.66 input, $1.98 output, and $0.022 cache hit per million tokens."],
       pricingSourceUrl: DEEPSEEK_PRICING,
       verifiedOn: VERIFIED_ON,
     },
@@ -442,6 +460,7 @@ export const MODEL_CATALOG = [
     providerId: "deepseek",
     category: "fast",
     qualityTier: "smallest",
+    contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
       inputPricePerMillionTokens: 0.3,
@@ -486,7 +505,7 @@ export const MODEL_CATALOG = [
         outputPricePerMillionTokens: null,
         notes: ["Together Batch Inference runs serverless models, but its 50% discount applies only to selected models; this model's discount eligibility was not verified."],
       },
-      restrictions: ["Together AI is the inference provider for this Qwen-family open-weight model.", "The Together general pricing table lists $1.50/$4.50 and $0.075 cached; the model detail page also displays $1.43/$4.28 and $0.0713 cached. Catalog uses the list table pending clarification of the discrepancy."],
+      restrictions: ["Together AI is the inference provider for this Qwen-family open-weight model.", "An earlier catalog check recorded a price-page discrepancy; on the 2026-12-17 recheck, the current Together pricing and model detail pages both list $1.50 input, $4.50 output, and $0.075 cached input per million tokens."],
       pricingSourceUrl: TOGETHER_PRICING,
       verifiedOn: VERIFIED_ON,
     },
