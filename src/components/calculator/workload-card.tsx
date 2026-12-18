@@ -4,7 +4,7 @@ import { Copy, Trash2 } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { getModelsForProvider } from "@/lib/tokenwise/model-catalog";
 import { AI_PROVIDERS } from "@/lib/tokenwise/model-catalog";
-import { QUALITY_REQUIREMENTS, TASK_TYPES, type AIProviderId } from "@/lib/tokenwise/types";
+import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/tokenwise/types";
 import type { WorkloadFormValues } from "@/lib/tokenwise/workload-schema";
 import { FormHelp } from "./form-help";
 
@@ -13,8 +13,8 @@ const fieldClass = "field-control";
 
 export function WorkloadCard({ index, count, onRemove, onDuplicate }: Props) {
   const { register, control, setValue, formState: { errors } } = useFormContext<WorkloadFormValues>();
-  const providerId = useWatch({ control, name: `workloads.${index}.providerId` }) as AIProviderId;
-  const models = getModelsForProvider(providerId);
+  const providerId = useWatch({ control, name: `workloads.${index}.providerId` });
+  const models = providerId ? getModelsForProvider(providerId) : [];
   const itemErrors = errors.workloads?.[index];
   const error = (message?: string) => message ? <span className="field-error" role="alert">{message}</span> : null;
 
@@ -32,18 +32,19 @@ export function WorkloadCard({ index, count, onRemove, onDuplicate }: Props) {
       </div>
       <div className="workload-grid">
         <label className="form-field"><span className="form-field-top">Current provider</span>
-          <select className={fieldClass} {...register(`workloads.${index}.providerId`, { onChange: (event) => setValue(`workloads.${index}.modelId`, getModelsForProvider(event.target.value as AIProviderId)[0]?.id ?? "", { shouldValidate: true }) })}>
+          <select className={fieldClass} {...register(`workloads.${index}.providerId`, { onChange: () => setValue(`workloads.${index}.modelId`, "", { shouldValidate: true }) })}>
+            <option value="">Choose a provider</option>
             {AI_PROVIDERS.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
           </select>{error(itemErrors?.providerId?.message)}
         </label>
         <label className="form-field"><span className="form-field-top">Current model</span>
-          <select className={fieldClass} {...register(`workloads.${index}.modelId`)}>{models.map((model) => <option key={model.id} value={model.id}>{model.displayName}</option>)}</select>{error(itemErrors?.modelId?.message)}
+          <select className={fieldClass} {...register(`workloads.${index}.modelId`)}><option value="">Choose a model</option>{models.map((model) => <option key={model.id} value={model.id}>{model.displayName}</option>)}</select>{error(itemErrors?.modelId?.message)}
         </label>
         <label className="form-field"><span className="form-field-top">Task type</span>
-          <select className={fieldClass} {...register(`workloads.${index}.taskType`)}>{TASK_TYPES.map((task) => <option key={task}>{task}</option>)}</select>{error(itemErrors?.taskType?.message)}
+          <select className={fieldClass} {...register(`workloads.${index}.taskType`)}><option value="">Choose a task type</option>{TASK_TYPES.map((task) => <option key={task}>{task}</option>)}</select>{error(itemErrors?.taskType?.message)}
         </label>
         <label className="form-field"><span className="form-field-top">Quality requirement</span>
-          <select className={fieldClass} {...register(`workloads.${index}.qualityRequirement`)}>{QUALITY_REQUIREMENTS.map((quality) => <option key={quality}>{quality}</option>)}</select>{error(itemErrors?.qualityRequirement?.message)}
+          <select className={fieldClass} {...register(`workloads.${index}.qualityRequirement`)}><option value="">Choose a quality requirement</option>{QUALITY_REQUIREMENTS.map((quality) => <option key={quality}>{quality}</option>)}</select>{error(itemErrors?.qualityRequirement?.message)}
         </label>
         <label className="form-field"><span className="form-field-top">Monthly requests</span>
           <input className={fieldClass} type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 50000" aria-describedby={`requests-help-${index}`} {...register(`workloads.${index}.monthlyRequests`)} />

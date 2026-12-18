@@ -11,6 +11,8 @@ import { savedDraftSchema, STORAGE_KEY, STORAGE_VERSION, workloadsSchema, type W
 import { optimizeWorkloads, type EngineResult } from "@/lib/tokenwise/engine";
 import { WorkloadCard } from "@/components/calculator/workload-card";
 import { ResultsSummary } from "@/components/calculator/results-summary";
+import { IntakePanel } from "@/components/calculator/intake-panel";
+import { isAnalysisStale, prepareImport, type ReviewDraft } from "@/lib/tokenwise/intake/review";
 
 function createWorkload(id: string) {
   return {
@@ -29,6 +31,8 @@ export function CalculatorForm() {
   const [hydrated, setHydrated] = useState(false);
   const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
   const [engineError, setEngineError] = useState("");
+  const [inputMode, setInputMode] = useState<"manual" | "ai">("manual");
+  const [importNotice, setImportNotice] = useState("");
   const lastValues = useRef("");
   const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -38,12 +42,13 @@ export function CalculatorForm() {
     mode: "onSubmit",
   });
   const { control, handleSubmit, getValues, reset, formState: { errors, isSubmitting } } = methods;
-  const { fields, append, remove, insert } = useFieldArray({ control, name: "workloads", keyName: "fieldKey" });
+  const { fields, append, remove, insert, replace } = useFieldArray({ control, name: "workloads", keyName: "fieldKey" });
   const watched = useWatch({ control, name: "workloads" });
   const parsedWatched = workloadsSchema.safeParse({ workloads: watched });
-  const analyzedWorkloads = engineResult ? JSON.stringify(engineResult.workloads.map((item) => item.workload)) : "";
-  const currentWorkloads = parsedWatched.success ? JSON.stringify(parsedWatched.data.workloads) : "invalid-workload-input";
-  const resultIsStale = Boolean(engineResult && currentWorkloads !== analyzedWorkloads);
+  const resultIsStale = isAnalysisStale(
+    engineResult?.workloads.map((item) => item.workload) ?? null,
+    parsedWatched.success ? parsedWatched.data.workloads : null,
+  );
 
   useEffect(() => {
     try {
@@ -53,7 +58,7 @@ export function CalculatorForm() {
         if (parsed.success) {
           const workloads = parsed.data.workloads.map((draft) => ({
             ...draft,
-            modelId: isModelForProvider(draft.modelId, draft.providerId) ? draft.modelId : getDefaultModelId(draft.providerId),
+            modelId: draft.providerId && isModelForProvider(draft.modelId, draft.providerId) ? draft.modelId : "",
           }));
           reset({ workloads });
         } else {
@@ -94,6 +99,20 @@ export function CalculatorForm() {
     setEngineError("");
   }
 
+  function importWorkloads(drafts: ReviewDraft[], mode: "append" | "replace") {
+    if (!drafts.length) return false;
+    if (mode === "replace" && !window.confirm("Replace all existing calculator workloads with the reviewed workloads?")) return false;
+    const existing = getValues("workloads");
+    const combined = prepareImport(existing, drafts, mode, newId);
+    if (mode === "append") append(combined.slice(existing.length), { shouldFocus: false });
+    else replace(combined);
+    setEngineError("");
+    setImportNotice("Workloads imported. Complete any missing fields, then calculate savings.");
+    setInputMode("manual");
+    window.requestAnimationFrame(() => document.getElementById("calculator-title")?.focus());
+    return true;
+  }
+
   function resetAll() {
     if (!window.confirm("Reset all workloads and clear the saved draft on this device?")) return;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* Resetting form state still works if storage is blocked. */ }
@@ -132,6 +151,13 @@ export function CalculatorForm() {
 
   return (
     <FormProvider {...methods}>
+      <div className="input-mode" role="group" aria-label="Workload entry method">
+        <button type="button" className="form-button" aria-pressed={inputMode === "manual"} onClick={() => setInputMode("manual")}>Manual entry</button>
+        <button type="button" className="form-button" aria-pressed={inputMode === "ai"} onClick={() => { setImportNotice(""); setInputMode("ai"); }}>Describe with AI</button>
+      </div>
+      {inputMode === "ai" && <IntakePanel onImport={importWorkloads} onManual={() => setInputMode("manual")} />}
+      <p role="status" className="intake-status">{importNotice}</p>
+      <div hidden={inputMode !== "manual"}>
       <form id="calculator-workloads" ref={formRef} className="calculator-form" noValidate onSubmit={onFormSubmit}>
         {errors.workloads?.root?.message && <p role="alert" className="form-root-error">{errors.workloads.root.message}</p>}
         {fields.map((field, index) => (
@@ -148,6 +174,7 @@ export function CalculatorForm() {
         </div>
         {engineResult && <div ref={resultsRef}><ResultsSummary result={engineResult} stale={resultIsStale} onEdit={editWorkload} onRecalculate={recalculate} /></div>}
       </form>
+      </div>
     </FormProvider>
   );
 }

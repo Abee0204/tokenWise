@@ -205,6 +205,32 @@ button { font: inherit; }
 .local-save-note { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 8px 10px; border: 1px solid var(--border); color: var(--text); font-size: 11px; }
 .local-save-note svg { color: var(--olive-light); }
 .calculator-form { display: grid; gap: 16px; }
+.input-mode { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.input-mode [aria-pressed="true"] { color: var(--button-text); background: var(--olive); border-color: var(--olive); }
+.intake-panel { min-width: 0; padding: 24px; border: 1px solid var(--border); background: var(--surface); }
+.intake-heading h2, .intake-review h3 { margin: 8px 0; font: 400 32px/1.15 var(--font-instrument-serif), Georgia, serif; }
+.intake-heading p:not(.eyebrow), .intake-review > p, .intake-note { color: var(--text-muted); font-size: 13px; line-height: 1.65; }
+.intake-note { margin: 12px 0 18px; }
+.intake-textarea { min-height: 132px; resize: vertical; display: block; }
+.intake-tools, .intake-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.intake-tools { justify-content: space-between; }
+.intake-count, .intake-source { font-family: var(--font-ibm-plex-mono), monospace; font-size: 10px; color: var(--text-muted); }
+.intake-status { color: var(--olive-light); font-size: 13px; line-height: 1.6; }
+.intake-status:empty { margin: 0; }
+.intake-review { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.intake-review ul { padding-left: 20px; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+.intake-review-item, .intake-import-choice { min-width: 0; margin: 16px 0; padding: 16px; border: 1px solid var(--border); }
+.intake-review-item legend, .intake-import-choice legend { padding: 0 6px; color: var(--text); font-size: 13px; }
+.intake-source { display: block; margin-top: 5px; line-height: 1.5; overflow-wrap: anywhere; }
+.intake-source.unresolved { color: var(--error); }
+.intake-import-choice label { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+.intake-import-choice input { accent-color: var(--olive); }
+@media (max-width: 640px) {
+  .intake-panel { padding: 16px; }
+  .intake-review-item, .intake-import-choice { padding: 12px; }
+  .intake-actions > button { min-height: 42px; }
+  .intake-review .workload-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .form-root-error { padding: 12px 15px; border: 1px solid var(--error); color: var(--error); font-size: 13px; }
 .workload-card { padding: 23px 25px 27px; border: 1px solid var(--border); background: var(--surface); }
 .workload-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 17px; margin-bottom: 21px; border-bottom: 1px solid var(--border); }

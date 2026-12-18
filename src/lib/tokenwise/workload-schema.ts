@@ -8,16 +8,19 @@ const finiteNumber = z.union([z.string(), z.number()]).transform((value) =>
 
 const nonNegativeInteger = finiteNumber.pipe(z.number().int("Enter a whole number.").min(0, "Must be zero or greater."));
 const percentage = finiteNumber.pipe(z.number().min(0, "Must be at least 0%.").max(100, "Must be 100% or less."));
+const providerDraft = z.union([z.enum(AI_PROVIDER_IDS), z.literal("")]);
+const taskDraft = z.union([z.enum(TASK_TYPES), z.literal("")]);
+const qualityDraft = z.union([z.enum(QUALITY_REQUIREMENTS), z.literal("")]);
 
 export const workloadSchema = z.object({
   id: z.string().min(1, "Workload ID is required."),
-  providerId: z.enum(AI_PROVIDER_IDS, { error: "Choose a provider." }),
+  providerId: providerDraft.pipe(z.enum(AI_PROVIDER_IDS, { error: "Choose a provider." })),
   modelId: z.string().min(1, "Choose a model."),
   monthlyRequests: finiteNumber.pipe(z.number().int("Enter a whole number.").min(1, "Enter at least 1 request.")),
   averageInputTokens: nonNegativeInteger,
   averageOutputTokens: nonNegativeInteger,
-  taskType: z.enum(TASK_TYPES, { error: "Choose a task type." }),
-  qualityRequirement: z.enum(QUALITY_REQUIREMENTS, { error: "Choose a quality requirement." }),
+  taskType: taskDraft.pipe(z.enum(TASK_TYPES, { error: "Choose a task type." })),
+  qualityRequirement: qualityDraft.pipe(z.enum(QUALITY_REQUIREMENTS, { error: "Choose a quality requirement." })),
   repeatedPrefixPercent: percentage,
   batchEligiblePercent: percentage,
 }).superRefine((workload, context) => {
@@ -43,13 +46,13 @@ export type ValidatedWorkloads = { workloads: WorkloadInput[] };
 
 const savedWorkloadSchema = z.object({
   id: z.string().min(1),
-  providerId: z.enum(AI_PROVIDER_IDS),
+  providerId: providerDraft,
   modelId: z.string(),
   monthlyRequests: z.union([z.string(), z.number()]),
   averageInputTokens: z.union([z.string(), z.number()]),
   averageOutputTokens: z.union([z.string(), z.number()]),
-  taskType: z.enum(TASK_TYPES),
-  qualityRequirement: z.enum(QUALITY_REQUIREMENTS),
+  taskType: taskDraft,
+  qualityRequirement: qualityDraft,
   repeatedPrefixPercent: z.union([z.string(), z.number()]),
   batchEligiblePercent: z.union([z.string(), z.number()]),
 });

@@ -19,7 +19,7 @@ export default function CalculatorPage() {
           <header className="calculator-intro">
             <p className="eyebrow"><span className="eyebrow-rule" /> WORKLOAD PROFILE</p>
             <h1 id="calculator-title" tabIndex={-1}>Tell us how you use AI.</h1>
-            <p>Add the workloads you want to analyze. TokenWise estimates costs from published pricing and documented assumptions. Your entries stay in this browser, and you can edit them any time.</p>
+            <p>Add the workloads you want to analyze. TokenWise estimates costs from published pricing and documented assumptions. Calculator drafts are saved in this browser. Descriptions are sent to Gemini only when you extract.</p>
             <span className="local-save-note"><ShieldCheck size={15} aria-hidden="true" />Saved locally on this device</span>
           </header>
           <CalculatorForm />
