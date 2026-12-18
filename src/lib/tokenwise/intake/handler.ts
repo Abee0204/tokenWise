@@ -1,0 +1,99 @@
+import { DEFAULT_GEMINI_MODEL, extractWorkloads, type GenerateText } from "./gemini";
+import { intakeRequestSchema } from "./schema";
+import { IntakeError, type IntakeResponse } from "./types";
+
+const MAX_BODY_BYTES = 24_576;
+const WINDOW_MS = 60_000;
+const MAX_CALLS_PER_WINDOW = 10;
+const MAX_CONCURRENT = 2;
+const loopback = (hostname: string) => ["localhost", "127.0.0.1", "[::1]"].includes(hostname.toLowerCase());
+
+function localRequest(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const host = request.headers.get("host") ?? url.host;
+    const hostUrl = new URL(`${url.protocol}//${host}`);
+    if (!loopback(url.hostname) || !loopback(hostUrl.hostname) || hostUrl.host !== host) return false;
+    const origin = request.headers.get("origin");
+    if (origin && new URL(origin).origin !== hostUrl.origin) return false;
+    const site = request.headers.get("sec-fetch-site");
+    return !site || site === "same-origin" || site === "none";
+  } catch {
+    return false;
+  }
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  const length = request.headers.get("content-length");
+  if (length && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES)) {
+    throw new IntakeError("BODY_TOO_LARGE", 413, "Request body is too large.");
+  }
+  if (!request.body) throw new IntakeError("INVALID_REQUEST", 400, "A JSON description is required.");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new IntakeError("BODY_TOO_LARGE", 413, "Request body is too large.");
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch (error) {
+    if (error instanceof IntakeError) throw error;
+    throw new IntakeError("INVALID_REQUEST", 400, "Request body must be valid JSON.");
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function json(body: IntakeResponse, status: number) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+// Per-process development guard only. This is not a persistent budget or production rate limiter.
+export function createIntakeHandler(generate?: GenerateText) {
+  let active = 0;
+  let calls: number[] = [];
+  return async function handle(request: Request) {
+    try {
+      if (process.env.NODE_ENV !== "development" || process.env.GEMINI_INTAKE_ENABLED !== "true" || !localRequest(request)) {
+        throw new IntakeError("DISABLED", 404, "Workload extraction is unavailable.");
+      }
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+      if (!apiKey || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(model)) {
+        throw new IntakeError("NOT_CONFIGURED", 503, "Local Gemini configuration is missing or invalid.");
+      }
+      if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+        throw new IntakeError("INVALID_REQUEST", 415, "Content-Type must be application/json.");
+      }
+      const parsed = intakeRequestSchema.safeParse(await readBody(request));
+      if (!parsed.success) throw new IntakeError("INVALID_REQUEST", 400, "Provide a nonempty description of at most 4,000 characters.");
+      const now = Date.now();
+      calls = calls.filter((time) => now - time < WINDOW_MS);
+      if (active >= MAX_CONCURRENT || calls.length >= MAX_CALLS_PER_WINDOW) {
+        throw new IntakeError("LOCAL_RATE_LIMIT", 429, "Local extraction limit reached. Please use manual input or try later.");
+      }
+      calls.push(now);
+      active++;
+      try {
+        const data = await extractWorkloads(parsed.data.description, { apiKey, model }, generate);
+        return json({ ok: true, data }, 200);
+      } finally {
+        active--;
+      }
+    } catch (error) {
+      const safe = error instanceof IntakeError ? error : new IntakeError("NETWORK_ERROR", 502, "Extraction is unavailable. Please use manual input.");
+      return json({ ok: false, error: { code: safe.code, message: safe.message } }, safe.status);
+    }
+  };
+}
