@@ -1,0 +1,63 @@
+import type { EngineResult } from "../tokenwise/engine/types";
+import type { WorkloadInput } from "../tokenwise/types";
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+// Domain snapshots are validated and sanitized by the server before persistence.
+export type ReportSnapshot = { workloads: WorkloadInput[]; result: EngineResult };
+
+type Table<Row, Required extends keyof Row, Relationships extends unknown[] = []> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
+  Update: Partial<Row>;
+  Relationships: Relationships;
+};
+
+type ReportRow = {
+  id: string; created_at: string; workload_snapshot: Json; optimization_snapshot: Json;
+  current_monthly_cost: number; optimized_monthly_cost: number; monthly_savings: number;
+  annual_savings: number; pricing_version: string; report_schema_version: number;
+};
+type LeadRow = {
+  id: string; created_at: string; email: string; company: string | null; role: string | null;
+  monthly_ai_spend_band: "under-100" | "100-999" | "1000-9999" | "10000-plus" | "undisclosed" | null;
+  report_id: string | null; intent: "consultation" | "price-drop" | "save-report" | "other";
+  email_delivery_status: "not_requested" | "pending" | "sent" | "failed";
+};
+type RateLimitRow = {
+  scope: "gemini_intake" | "lead_capture"; ip_hash: string; window_start: string;
+  expires_at: string; request_count: number;
+};
+type DailyUsageRow = {
+  budget_date: string; daily_limit_microusd: number; reserved_microusd: number;
+  confirmed_microusd: number; total_requests: number; confirmed_requests: number;
+  failed_requests: number; uncertain_requests: number;
+};
+type ReservationRow = {
+  id: string; budget_date: string; created_at: string; reconciled_at: string | null;
+  reserved_microusd: number; actual_microusd: number | null;
+  status: "reserved" | "confirmed" | "failed" | "uncertain";
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      reports: Table<ReportRow, "workload_snapshot" | "optimization_snapshot" | "current_monthly_cost" |
+        "optimized_monthly_cost" | "monthly_savings" | "annual_savings" | "pricing_version" | "report_schema_version">;
+      leads: Table<LeadRow, "email" | "intent", [{
+        foreignKeyName: "leads_report_id_fkey"; columns: ["report_id"]; isOneToOne: false;
+        referencedRelation: "reports"; referencedColumns: ["id"];
+      }]>;
+      rate_limits: Table<RateLimitRow, "scope" | "ip_hash" | "window_start" | "expires_at">;
+      llm_daily_usage: Table<DailyUsageRow, "budget_date">;
+      llm_usage_reservations: Table<ReservationRow, "budget_date" | "reserved_microusd", [{
+        foreignKeyName: "llm_usage_reservations_budget_date_fkey"; columns: ["budget_date"]; isOneToOne: false;
+        referencedRelation: "llm_daily_usage"; referencedColumns: ["budget_date"];
+      }]>;
+    };
+    Views: Record<never, never>;
+    Functions: Record<never, never>;
+    Enums: Record<never, never>;
+    CompositeTypes: Record<never, never>;
+  };
+};
