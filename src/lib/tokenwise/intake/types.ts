@@ -7,7 +7,7 @@ export type IntakeExtraction = z.infer<typeof extractionSchema>;
 
 export type IntakeErrorCode =
   | "DISABLED" | "INVALID_REQUEST" | "BODY_TOO_LARGE" | "NOT_CONFIGURED"
-  | "LOCAL_RATE_LIMIT" | "INVALID_API_KEY" | "PROVIDER_RATE_LIMIT"
+  | "LOCAL_RATE_LIMIT" | "RATE_LIMITED" | "RATE_LIMIT_UNAVAILABLE" | "INVALID_API_KEY" | "PROVIDER_RATE_LIMIT"
   | "TIMEOUT" | "NETWORK_ERROR" | "PROVIDER_ERROR" | "EMPTY_RESPONSE" | "INVALID_RESPONSE";
 
 export type IntakeErrorResponse = {
@@ -18,7 +18,7 @@ export type IntakeErrorResponse = {
 export type IntakeResponse = { ok: true; data: IntakeExtraction } | IntakeErrorResponse;
 
 export class IntakeError extends Error {
-  constructor(public readonly code: IntakeErrorCode, public readonly status: number, message: string) {
+  constructor(public readonly code: IntakeErrorCode, public readonly status: number, message: string, public readonly retryAfterSeconds?: number) {
     super(message);
     this.name = "IntakeError";
   }

@@ -4,6 +4,10 @@ import { createIntakeHandler } from "./handler";
 import { extractWorkloads, generateGeminiText, parseExtraction, REQUEST_TIMEOUT_MS } from "./gemini";
 import { extractionJsonSchema, extractionSchema, intakeRequestSchema } from "./schema";
 
+vi.mock("../../security/rate-limit", () => ({
+  consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 4, resetAt: "2026-12-18T00:10:00Z", retryAfterSeconds: 600 })),
+}));
+
 const explicit = <T>(value: T) => ({ value, source: "explicit", explanation: null });
 const unresolved = () => ({ value: null, source: "unresolved", explanation: null });
 function workload() {
@@ -186,17 +190,22 @@ describe("local intake handler", () => {
     expect((await handler(request('{"description":"test"}'))).status).toBe(503);
     expect(generate).not.toHaveBeenCalled();
   });
-  it("limits local calls and sanitizes provider failures", async () => {
+  it("blocks limited and unavailable requests before generation", async () => {
     enable();
     const generate = vi.fn(async () => { throw new Error("private provider details"); });
-    const handler = createIntakeHandler(generate);
-    for (let i = 0; i < 10; i++) {
-      const response = await handler(request('{"description":"test"}'));
-      expect(response.status).toBe(502);
-      expect(await response.text()).not.toContain("private provider details");
-    }
-    expect((await handler(request('{"description":"test"}'))).status).toBe(429);
-    expect(generate).toHaveBeenCalledTimes(10);
+    const limited = createIntakeHandler(generate, async () => ({
+      allowed: false, remaining: 0, resetAt: "2026-12-18T00:10:00Z", retryAfterSeconds: 120,
+    }));
+    const response = await limited(request('{"description":"test"}'));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect((await response.json()).error.code).toBe("RATE_LIMITED");
+    const unavailable = createIntakeHandler(generate, async () => null);
+    expect((await unavailable(request('{"description":"test"}'))).status).toBe(503);
+    expect(generate).not.toHaveBeenCalled();
+    const failed = await createIntakeHandler(generate)(request('{"description":"test"}'));
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).not.toContain("private provider details");
   });
   it("maps provider errors without retries", async () => {
     const rateLimit = new ApiError({ status: 429, message: "private" });

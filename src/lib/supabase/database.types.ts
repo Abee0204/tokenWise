@@ -25,7 +25,7 @@ type LeadRow = {
   email_delivery_status: "not_requested" | "pending" | "sent" | "failed";
 };
 type RateLimitRow = {
-  scope: "gemini_intake" | "lead_capture"; ip_hash: string; window_start: string;
+  scope: "gemini_intake" | "lead_capture" | "report_creation"; ip_hash: string; window_start: string;
   expires_at: string; request_count: number;
 };
 type DailyUsageRow = {
@@ -56,7 +56,12 @@ export type Database = {
       }]>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      consume_rate_limit: {
+        Args: { p_scope: string; p_ip_hash: string };
+        Returns: { allowed: boolean; remaining: number; reset_at: string; retry_after_seconds: number }[];
+      };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

@@ -53,6 +53,7 @@ const messages: Partial<Record<IntakeErrorCode, string>> = {
   LOCAL_RATE_LIMIT: "The local extraction limit was reached. Use manual entry or try again later.",
   PROVIDER_RATE_LIMIT: "Gemini is rate limited. Use manual entry or try again later.",
   TIMEOUT: "Extraction timed out. Your calculator data is unchanged.",
+  RATE_LIMIT_UNAVAILABLE: "Extraction is temporarily unavailable. Your calculator data is unchanged. Use manual entry.",
   NETWORK_ERROR: "Could not connect to Gemini. Your calculator data is unchanged.",
   PROVIDER_ERROR: "Gemini is unavailable. You can enter workloads manually.",
   EMPTY_RESPONSE: "Gemini returned no workloads. Use manual entry or revise the description.",
@@ -71,6 +72,12 @@ export async function requestExtraction(description: string, signal: AbortSignal
   } catch (error) {
     if (signal.aborted) throw error;
     throw new IntakeClientError("Could not reach the extraction service. Your calculator data is unchanged.");
+  }
+  if (response.status === 429) {
+    const header = response.headers.get("Retry-After");
+    const seconds = header && /^\d{1,5}$/.test(header) ? Number(header) : 0;
+    const retry = seconds > 60 ? `in ${Math.ceil(seconds / 60)} minute(s)` : seconds > 0 ? `in ${seconds} second(s)` : "later";
+    throw new IntakeClientError(`Extraction is rate limited. Try again ${retry}, or use manual entry.`);
   }
   let body: unknown;
   try { body = await response.json(); } catch {

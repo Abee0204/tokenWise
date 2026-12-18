@@ -86,4 +86,9 @@ describe("intake review and calculator integration", () => {
     await expect(requestExtraction("A chatbot", controller.signal, transport)).rejects.toMatchObject({ name: "AbortError" });
     expect(transport).toHaveBeenCalledTimes(1);
   });
+  it("shows the retry delay for HTTP 429 without retrying", async () => {
+    const transport = vi.fn(async () => Response.json({ ok: false }, { status: 429, headers: { "Retry-After": "120" } }));
+    await expect(requestExtraction("A chatbot", new AbortController().signal, transport)).rejects.toThrow("2 minute(s)");
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
 });

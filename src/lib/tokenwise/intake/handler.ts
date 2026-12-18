@@ -1,10 +1,9 @@
 import { DEFAULT_GEMINI_MODEL, extractWorkloads, type GenerateText } from "./gemini";
 import { intakeRequestSchema } from "./schema";
 import { IntakeError, type IntakeResponse } from "./types";
+import { consumeRateLimit } from "../../security/rate-limit";
 
 const MAX_BODY_BYTES = 24_576;
-const WINDOW_MS = 60_000;
-const MAX_CALLS_PER_WINDOW = 10;
 const MAX_CONCURRENT = 2;
 const loopback = (hostname: string) => ["localhost", "127.0.0.1", "[::1]"].includes(hostname.toLowerCase());
 
@@ -55,14 +54,16 @@ async function readBody(request: Request): Promise<unknown> {
   }
 }
 
-function json(body: IntakeResponse, status: number) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function json(body: IntakeResponse, status: number, retryAfterSeconds?: number) {
+  return Response.json(body, { status, headers: {
+    "Cache-Control": "no-store",
+    ...(retryAfterSeconds ? { "Retry-After": String(retryAfterSeconds) } : {}),
+  } });
 }
 
-// Per-process development guard only. This is not a persistent budget or production rate limiter.
-export function createIntakeHandler(generate?: GenerateText) {
+// The per-process concurrency guard supplements the persistent rate limit.
+export function createIntakeHandler(generate?: GenerateText, limit: typeof consumeRateLimit = consumeRateLimit) {
   let active = 0;
-  let calls: number[] = [];
   return async function handle(request: Request) {
     try {
       if (process.env.NODE_ENV !== "development" || process.env.GEMINI_INTAKE_ENABLED !== "true" || !localRequest(request)) {
@@ -78,14 +79,14 @@ export function createIntakeHandler(generate?: GenerateText) {
       }
       const parsed = intakeRequestSchema.safeParse(await readBody(request));
       if (!parsed.success) throw new IntakeError("INVALID_REQUEST", 400, "Provide a nonempty description of at most 4,000 characters.");
-      const now = Date.now();
-      calls = calls.filter((time) => now - time < WINDOW_MS);
-      if (active >= MAX_CONCURRENT || calls.length >= MAX_CALLS_PER_WINDOW) {
-        throw new IntakeError("LOCAL_RATE_LIMIT", 429, "Local extraction limit reached. Please use manual input or try later.");
+      if (active >= MAX_CONCURRENT) {
+        throw new IntakeError("LOCAL_RATE_LIMIT", 429, "Extraction is busy. Try again shortly or use manual input.", 1);
       }
-      calls.push(now);
       active++;
       try {
+        const decision = await limit(request, "gemini_intake");
+        if (!decision) throw new IntakeError("RATE_LIMIT_UNAVAILABLE", 503, "Extraction is temporarily unavailable. Use manual input.");
+        if (!decision.allowed) throw new IntakeError("RATE_LIMITED", 429, "Extraction limit reached. Please try again after the current window resets.", decision.retryAfterSeconds);
         const data = await extractWorkloads(parsed.data.description, { apiKey, model }, generate);
         return json({ ok: true, data }, 200);
       } finally {
@@ -93,7 +94,7 @@ export function createIntakeHandler(generate?: GenerateText) {
       }
     } catch (error) {
       const safe = error instanceof IntakeError ? error : new IntakeError("NETWORK_ERROR", 502, "Extraction is unavailable. Please use manual input.");
-      return json({ ok: false, error: { code: safe.code, message: safe.message } }, safe.status);
+      return json({ ok: false, error: { code: safe.code, message: safe.message } }, safe.status, safe.retryAfterSeconds);
     }
   };
 }
