@@ -172,7 +172,7 @@ export default function Home() {
         </section>
 
         <section className="section faq-section" id="faq" aria-labelledby="faq-title">
-          <div className="faq-layout"><div className="faq-intro"><p className="eyebrow"><span className="eyebrow-rule" /> FAQ</p><h2 id="faq-title">Questions,<br /><em>answered.</em></h2><p>Clear limits are part of a useful cost tool.</p></div><div className="faq-list">{faqs.map((faq) => <details className="faq-item" key={faq.question}><summary>{faq.question}<span className="faq-plus" aria-hidden="true" /></summary><p>{faq.answer}</p></details>)}</div></div>
+          <div className="faq-layout"><div className="faq-intro"><p className="eyebrow"><span className="eyebrow-rule" /> FAQ</p><h2 id="faq-title">Questions,<br /><em>answered.</em></h2><p>Clear limits are part of a useful cost tool.</p></div><div className="faq-list">{faqs.map((faq) => <details name="landing-faq" className="faq-item" key={faq.question}><summary>{faq.question}<span className="faq-plus" aria-hidden="true" /></summary><p>{faq.answer}</p></details>)}</div></div>
         </section>
 
         <section className="final-cta" aria-labelledby="closing-title"><div className="closing-art" aria-hidden="true"><span /><span /><span /><i /><i /></div><div className="closing-content"><p className="eyebrow"><span className="eyebrow-rule" /> BEGIN WITH THE WORKLOAD</p><h2 id="closing-title">Make every<br /><em>token count.</em></h2><p>Understand your AI costs before they become unnecessary expenses.</p><Link href="/calculator" className="button button-olive">Analyze my workload <ArrowUpRight size={17} aria-hidden="true" /></Link></div><span className="closing-index">TOKENWISE / 01—05</span></section>
