@@ -8,7 +8,11 @@ const DISPLAY_METHODS: OptimizationMethod[] = [
   "model-routing",
 ];
 
-export function SavingsBreakdown({ result }: { result: EngineResult }) {
+export function SavingsBreakdown({ result, standalone = false }: {
+  result: { totals: Pick<EngineResult["totals"], "monthlySavings">; breakdown: EngineResult["breakdown"] };
+  standalone?: boolean;
+}) {
+  const Heading = standalone ? "h2" : "h3";
   const largest = Math.max(0, ...DISPLAY_METHODS.map((method) => Math.abs(result.breakdown[method])));
   const hasSavings = result.totals.monthlySavings > 0;
 
@@ -16,7 +20,7 @@ export function SavingsBreakdown({ result }: { result: EngineResult }) {
     <section className="report-section breakdown-section" aria-labelledby="breakdown-heading">
       <div className="report-section-heading">
         <p className="report-kicker">03 / INCREMENTAL ATTRIBUTION</p>
-        <h3 id="breakdown-heading">Where the estimate changes</h3>
+        <Heading id="breakdown-heading">Where the estimate changes</Heading>
       </div>
       <p className="report-intro-note">Each figure is the engine’s net contribution after the prior step. A negative model-selection amount is a cost increase offset by later pricing reductions.</p>
       <div className="contribution-list">
@@ -40,7 +44,7 @@ export function SavingsBreakdown({ result }: { result: EngineResult }) {
         })}
       </div>
       <div className="contribution-total"><span>Net monthly savings · reconciles to optimized result</span><strong>{formatSignedMoney(result.totals.monthlySavings)}</strong></div>
-      <p className="report-footnote">The illustrative committed-capacity scenario is shown separately and is not included in this breakdown.</p>
+      {!standalone && <p className="report-footnote">The illustrative committed-capacity scenario is shown separately and is not included in this breakdown.</p>}
     </section>
   );
 }

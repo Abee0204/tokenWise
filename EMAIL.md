@@ -37,3 +37,9 @@ One explicitly approved live test used the Resend testing sender and the registe
 Sending was enabled only in the one-shot test process. The local configuration remains `RESEND_ENABLED=false`. Do not rerun `supabase/tests/send-one-report.mjs` after this test. Its explicit approval flag, isolated-project check, fresh submission ID check and one-request network guard are safeguards for future separately approved tests.
 
 Production requires a verified sending domain and a sender on that domain. The testing sender cannot deliver to arbitrary recipients. Production delivery also needs an operational process for pending and uncertain requests and, if delivery confirmation is needed, verified provider webhooks.
+
+## Public report links
+
+Report email consent currently covers the standalone email only. The email flow does not publish a report or include a public link. Publishing makes the snapshot accessible to anyone with the link, so email consent alone is insufficient.
+
+To add links safely, introduce a separate, optional publication consent explaining link access. After consent, create an allowlisted snapshot through the existing rate-limited, idempotent publication path, associate the resulting ID privately with the submission, and use a configured, validated canonical application origin to build the URL. Never derive an email URL from an untrusted request host. Persist the association before claiming email delivery, reuse it on retries, and keep the standalone email available if publication fails. Test consent refusal, duplicate submissions, URL validation and publication failure before enabling the feature. No report links are sent by the current email integration.

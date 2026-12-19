@@ -60,3 +60,9 @@ The report tests cover server-side calculation, strict input rejection, private-
 
 The opt-in `supabase/tests/verify-reports-remote.mjs` verification passed against the isolated test project. It checked unique UUIDs, concurrent idempotency, rejection of private and financial fields, stored figures against the deterministic engine, version persistence, immutable updates, retrieval and persistent rate limiting. A simulated database outage returned 503. Separate Chrome profiles verified publication confirmation, clipboard copying, unauthenticated retrieval, matching figures, privacy, stale-link invalidation and unchanged historical figures. Desktop and 375px layouts had no horizontal overflow. Synthetic reports and the verifier's rate bucket were cleaned up. Client-role grants still require the read-only SQL checks in SUPABASE.md. No live Gemini or email requests were made.
 
+### Standalone public report
+
+Rendering tests check stored historical figures and attribution, private-field stripping, heading structure and generic noindex metadata. Retrieval tests cover invalid and missing IDs, unsupported versions, malformed snapshots and database failures.
+
+`node scripts/verify-public-report-layout.mjs` passed with synthetic fixtures in independent Chrome profiles at 1440, 768, 390 and 375px. It checked horizontal overflow, headings, private text exclusion, clipboard copying, a fresh session and browser PDF output with controls hidden. Set `CHROME_PATH` if Chrome is installed elsewhere. The fixture uses a temporary local copy of the page and does not contact Supabase, Gemini or Resend.
+

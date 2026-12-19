@@ -109,4 +109,26 @@ describe("public report snapshots", () => {
     expect(snapshot.workloads[0]).not.toHaveProperty("explanation");
     expect(JSON.stringify(snapshot)).not.toContain(workload.id);
   });
+  it("rejects invalid IDs before querying and handles missing or unsupported snapshots", async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ abortSignal: () => ({ maybeSingle }) }) }) });
+    expect(await getPublicReport("invalid")).toBeNull();
+    expect(maybeSingle).not.toHaveBeenCalled();
+    const id = randomUUID();
+    expect(await getPublicReport(id)).toBeNull();
+    const snapshot = makePublicSnapshot(optimizeWorkloads([workload]));
+    maybeSingle.mockResolvedValueOnce({ data: {
+      id, created_at: "2024-03-01T12:00:00Z", optimization_snapshot: snapshot, report_schema_version: 99,
+    }, error: null });
+    expect(await getPublicReport(id)).toBeNull();
+  });
+  it("fails safely on database errors and malformed stored snapshots", async () => {
+    const id = randomUUID();
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: { message: "private database detail" } });
+    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ abortSignal: () => ({ maybeSingle }) }) }) });
+    await expect(getPublicReport(id)).rejects.toThrow("Reports unavailable");
+    maybeSingle.mockResolvedValue({ data: { id, created_at: "2024-03-01T12:00:00Z",
+      optimization_snapshot: { format: "unknown" }, report_schema_version: 1 }, error: null });
+    expect(await getPublicReport(id)).toBeNull();
+  });
 });

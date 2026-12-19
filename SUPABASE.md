@@ -323,3 +323,9 @@ where c.oid = 'public.reports'::regclass and a.grantee = 0;
 select policyname, roles, cmd, qual, with_check
 from pg_policies where schemaname = 'public' and tablename = 'reports';
 ```
+
+### Standalone report presentation
+
+Step 8.2 renders the existing versioned public snapshot through the server-only retrieval utility. It does not query current model prices or change the database schema. Invalid IDs, missing rows and unsupported or malformed snapshots return the report-unavailable page. Database errors use a separate retryable error boundary. The page remains unlisted and requests no indexing. The public link grants access to its contents.
+
+The standalone view includes browser printing, a copy-link control and a calculator link. Metadata is generic and contains no workload details or report identifiers. No social image endpoint is configured.
