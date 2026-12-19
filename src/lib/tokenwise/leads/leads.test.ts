@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../supabase/server", () => ({ getSupabaseAdmin: () => ({ from: mocks.from }) }));
 vi.mock("../../security/rate-limit", () => ({ consumeRateLimit: vi.fn() }));
+vi.mock("../email/delivery", () => ({ createReportDelivery: () => async () => "pending" }));
 
 import { createLeadHandler } from "./handler";
 import { leadIntentForSavings } from "./schema";
@@ -60,10 +61,10 @@ describe("secure lead capture", () => {
     const rows = storage();
     const response = await createLeadHandler(allowed)(request(payload));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, status: "saved" });
+    expect(await response.json()).toEqual({ ok: true, status: "saved", emailStatus: "pending" });
     const row = rows.get(payload.submissionId);
     expect(row).toMatchObject({ email: "test@example.com", company: "Example", role: "Engineer",
-      intent: "save-report", email_delivery_status: "awaiting_integration" });
+      intent: "save-report", email_delivery_status: "pending" });
     expect(row?.report_snapshot).toMatchObject({ result: { totals: { monthlySavings: expect.any(Number) } } });
   });
   it("handles retries idempotently and rejects conflicting reuse", async () => {
@@ -114,5 +115,24 @@ describe("secure lead capture", () => {
     expect(rows.get(payload.submissionId)).toMatchObject({
       intent: "consultation", report_snapshot: null, email_delivery_status: "not_requested",
     });
+  });
+  it("requires consent and preserves the lead when delivery fails", async () => {
+    const rows = storage();
+    const deliver = vi.fn(async () => "failed" as const);
+    const handler = createLeadHandler(allowed, undefined, deliver);
+    expect((await handler(request({ ...payload, consent: false }))).status).toBe(400);
+    expect(deliver).not.toHaveBeenCalled();
+    const response = await handler(request(payload));
+    expect(await response.json()).toEqual({ ok: true, status: "saved", emailStatus: "failed" });
+    expect(rows.has(payload.submissionId)).toBe(true);
+    expect(deliver).toHaveBeenCalledOnce();
+  });
+  it("never sends report email for other intents or conflicting submissions", async () => {
+    storage();
+    const deliver = vi.fn(async () => "accepted" as const);
+    const handler = createLeadHandler(allowed, undefined, deliver);
+    expect((await handler(request({ ...payload, intent: "price-drop", workloads: [{ ...workload, monthlyRequests: 1 }] }))).status).toBe(200);
+    expect((await handler(request(payload))).status).toBe(409);
+    expect(deliver).not.toHaveBeenCalled();
   });
 });

@@ -46,3 +46,11 @@ Mocked tests cover email normalization, optional fields, input limits, consent, 
 
 On 2026-12-19, `verify-leads-remote.mjs` passed against the isolated test project using synthetic example.com records. It exercised the real handler and database for insertion, all three intents, server-side calculation, private snapshots, concurrent duplicate protection and persistent rate limiting. The outage check used an injected failure. Synthetic leads and rate-limit buckets were cleaned up. Client-role privileges require the read-only SQL checks in SUPABASE.md. No Gemini or budget operations were performed.
 
+## Transactional email
+
+Mocked tests cover report rendering and escaping, configuration, conditional claims, acceptance, rejection, uncertain outcomes, database update failures and user-facing messages. Automated tests never contact Resend. The database migration and actual provider acceptance require separate verification.
+
+On 2026-12-19, `verify-email-state-remote.mjs` passed against the isolated test project with mocked sends. It checked concurrent claims, message ID persistence, failed and uncertain states, a simulated final-update failure and synthetic recovery, consent, and database constraints. The synthetic records were cleaned up. Client-role permissions remain subject to the read-only SQL checks in SUPABASE.md.
+
+One approved live report was accepted by Resend. Its stored message ID and deterministic financial snapshot were verified in the isolated project. The recipient confirmed successful inbox delivery. Sending remains disabled locally.
+

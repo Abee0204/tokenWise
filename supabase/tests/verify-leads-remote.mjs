@@ -27,6 +27,7 @@ env.SUPABASE_SECRET_KEY = key;
 delete env.SUPABASE_SERVICE_ROLE_KEY;
 env.RATE_LIMIT_SECRET = randomBytes(32).toString("hex");
 env.VERCEL = "1";
+env.RESEND_ENABLED = "false"; // Verification must never send email.
 const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const run = randomUUID();
 const ids = new Map();
@@ -90,12 +91,12 @@ try {
   }
   const report = { ...payload("report"), company: " Synthetic Co ", role: " Analyst ", spendBand: "100-999" };
   let response = await send(report, 1);
-  assert(response.status === 200 && JSON.stringify(await response.json()) === '{"ok":true,"status":"saved"}',
+  assert(response.status === 200 && JSON.stringify(await response.json()) === '{"ok":true,"status":"saved","emailStatus":"pending"}',
     "Report submission failed.");
   const stored = await row(report);
   assert(stored.company === "Synthetic Co" && stored.role === "Analyst" &&
     stored.monthly_ai_spend_band === "100-999" && stored.intent === "save-report" &&
-    stored.email_delivery_status === "awaiting_integration" &&
+    stored.email_delivery_status === "pending" &&
     stored.report_snapshot?.result?.totals?.monthlySavings > 50 &&
     stored.report_snapshot?.result?.totals?.monthlySavings <= 1000, "Report snapshot or contact fields incorrect.");
   assert((await send({ ...report, email: "invalid" }, 1)).status === 400, "Invalid email accepted.");

@@ -45,7 +45,7 @@ export function ReportCTA({ result, stale }: { result: EngineResult; stale: bool
         <>
           <p className="report-kicker">KEEP THE ANALYSIS</p>
           <h3 id="report-cta-heading">Request an emailed optimization report.</h3>
-          <p>Save your analysis privately for a future report email. Email delivery is not available yet. You can also print a copy now.</p>
+          <p>Request a standalone summary of this analysis by email. You can also print a copy now.</p>
         </>
       )}
       {stale ? <p>Recalculate before submitting a request for the updated analysis.</p> :

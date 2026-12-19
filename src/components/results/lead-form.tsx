@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { SPEND_BANDS, type LeadIntent } from "@/lib/tokenwise/leads/schema";
 import type { WorkloadInput } from "@/lib/tokenwise/types";
+import { reportRequestFeedback } from "@/lib/tokenwise/leads/feedback";
 
 const contactSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
@@ -27,8 +28,8 @@ const actions: Record<LeadIntent, { button: string; consent: string; success: st
   },
   "save-report": {
     button: "Request an emailed report",
-    consent: "I agree to save my contact details and this analysis for a future report email.",
-    success: "Your report request was saved. Email delivery is not available yet.",
+    consent: "I agree to receive this optimization report by email.",
+    success: "Your report request was saved.",
   },
   "price-drop": {
     button: "Register price-drop interest",
@@ -66,7 +67,8 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
         signal: AbortSignal.timeout(15000),
       });
       if (response.ok) {
-        setMessage(actions[intent].success);
+        const result = await response.json() as { emailStatus?: string };
+        setMessage(intent !== "save-report" ? actions[intent].success : reportRequestFeedback(result.emailStatus));
         setStatus("saved");
         return;
       }

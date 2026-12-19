@@ -232,3 +232,49 @@ where schemaname = 'public' and tablename = 'leads';
 ```
 
 No client policies should exist. These deployed role checks remain manual until role-specific credentials or SQL access are available.
+
+### Transactional email state
+
+Apply `supabase/migrations/20261219000300_resend_delivery.sql` after secure lead capture and before enabling Resend. It adds private message ID and attempt timestamp columns and expands the delivery status constraint. Existing grants and RLS remain in force. Review and apply through SQL Editor or an approved CLI migration push. No remote migration was applied automatically. See [EMAIL.md](EMAIL.md) for state transitions and recovery.
+
+### Email verification and permissions
+
+On 2026-12-19, the isolated verifier passed atomic concurrent claims, duplicate prevention, acceptance ID persistence, failure and uncertainty, simulated update failure and recovery, and invalid-state constraints. No budget records were touched. One approved live email was accepted and its message ID and financial snapshot were verified in the isolated project. Inbox arrival is a separate check.
+
+The email implementation uses conditional table updates and has no dedicated email RPC. The server role can update leads and bypasses RLS. Run these read-only queries in each SQL Editor to verify effective client privileges and policies. Expect all client privilege columns to be false, RLS enabled, and no client policies.
+
+```sql
+select r.role_name,
+       has_table_privilege(r.role_name, 'public.leads', 'SELECT') as can_select,
+       has_table_privilege(r.role_name, 'public.leads', 'INSERT') as can_insert,
+       has_table_privilege(r.role_name, 'public.leads', 'UPDATE') as can_update,
+       has_table_privilege(r.role_name, 'public.leads', 'DELETE') as can_delete,
+       has_any_column_privilege(r.role_name, 'public.leads', 'SELECT') as column_select,
+       has_any_column_privilege(r.role_name, 'public.leads', 'INSERT') as column_insert,
+       has_any_column_privilege(r.role_name, 'public.leads', 'UPDATE') as column_update,
+       c.relrowsecurity as rls_enabled
+from (values ('anon'), ('authenticated'), ('service_role')) r(role_name)
+cross join pg_class c where c.oid = 'public.leads'::regclass;
+
+select policyname, roles, cmd, qual, with_check
+from pg_policies where schemaname = 'public' and tablename = 'leads';
+
+select p.oid::regprocedure as function_name,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
+       has_function_privilege('service_role', p.oid, 'EXECUTE') as server_execute,
+       exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+               where a.grantee = 0 and a.privilege_type = 'EXECUTE') as public_execute
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and
+      (p.proname ilike '%email%' or p.proname ilike '%lead%' or p.proname = 'consume_rate_limit');
+```
+
+For server-only functions expect false, false, true and false respectively. These role grants were not queried through the server secret. Constraints were tested with the server role and do not establish client permissions.
+
+To repeat the mocked database check, configure distinct test credentials as above and run
+
+```powershell
+$testProjectReference = node -e "require('@next/env').loadEnvConfig(process.cwd(),true,{info(){},error(){}});process.stdout.write(new URL(process.env.TOKENWISE_TEST_SUPABASE_URL).hostname.split('.')[0])"
+node supabase/tests/verify-email-state-remote.mjs "--confirm-isolated-project=$testProjectReference"
+```

@@ -5,12 +5,13 @@ import { getSupabaseAdmin } from "../../supabase/server";
 import type { Json } from "../../supabase/database.types";
 import { optimizeWorkloads, CostEngineError } from "../engine";
 import { leadIntentForSavings, leadRequestSchema, type LeadRequest } from "./schema";
+import { createReportDelivery, type ReportEmailStatus } from "../email/delivery";
 
 const MAX_BODY_BYTES = 32_768;
 type LeadRecord = {
   id: string; email: string; company: string | null; role: string | null;
   monthly_ai_spend_band: NonNullable<LeadRequest["spendBand"]> | null;
-  intent: LeadRequest["intent"]; email_delivery_status: "not_requested" | "awaiting_integration";
+  intent: LeadRequest["intent"]; email_delivery_status: "not_requested" | "pending";
   report_snapshot: Json | null;
 };
 
@@ -25,13 +26,16 @@ async function saveLead(lead: LeadRecord): Promise<"saved" | "conflict"> {
     .select("email,company,role,monthly_ai_spend_band,intent,email_delivery_status,report_snapshot")
     .eq("id", lead.id).abortSignal(AbortSignal.timeout(5000)).single();
   if (existing.error || !existing.data) throw new Error("Unavailable");
-  const { id: _id, ...expected } = lead;
+  const { id: _id, email_delivery_status: _status, ...expected } = lead;
   void _id;
-  return isDeepStrictEqual(existing.data, expected) ? "saved" : "conflict";
+  void _status;
+  const { email_delivery_status: _existingStatus, ...existingDetails } = existing.data;
+  void _existingStatus;
+  return isDeepStrictEqual(existingDetails, expected) ? "saved" : "conflict";
 }
 
-function reply(status: number, code?: string, retryAfter?: number) {
-  return Response.json(code ? { ok: false, error: { code } } : { ok: true, status: "saved" }, {
+function reply(status: number, code?: string, retryAfter?: number, emailStatus?: ReportEmailStatus) {
+  return Response.json(code ? { ok: false, error: { code } } : { ok: true, status: "saved", ...(emailStatus ? { emailStatus } : {}) }, {
     status, headers: { "Cache-Control": "no-store", ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}) },
   });
 }
@@ -58,6 +62,7 @@ async function readJson(request: Request): Promise<unknown> {
 export function createLeadHandler(
   limit: typeof consumeRateLimit = consumeRateLimit,
   persist: typeof saveLead = saveLead,
+  deliver: ReturnType<typeof createReportDelivery> = createReportDelivery(),
 ) {
   return async function POST(request: Request) {
     try {
@@ -89,10 +94,14 @@ export function createLeadHandler(
       const outcome = await persist({
         id: data.submissionId, email: data.email, company: data.company ?? null, role: data.role ?? null,
         monthly_ai_spend_band: data.spendBand ?? null, intent: data.intent,
-        email_delivery_status: data.intent === "save-report" ? "awaiting_integration" : "not_requested",
+        email_delivery_status: data.intent === "save-report" ? "pending" : "not_requested",
         report_snapshot: snapshot,
       });
-      return outcome === "conflict" ? reply(409, "SUBMISSION_CONFLICT") : reply(200);
+      if (outcome === "conflict") return reply(409, "SUBMISSION_CONFLICT");
+      if (data.intent !== "save-report") return reply(200);
+      let emailStatus: ReportEmailStatus;
+      try { emailStatus = await deliver(data.submissionId, data.email, snapshot); } catch { emailStatus = "uncertain"; }
+      return reply(200, undefined, undefined, emailStatus);
     } catch {
       return reply(503, "UNAVAILABLE");
     }
