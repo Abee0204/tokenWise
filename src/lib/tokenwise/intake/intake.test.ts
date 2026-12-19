@@ -4,6 +4,7 @@ import { createIntakeHandler } from "./handler";
 import { extractWorkloads, generateGeminiText, parseExtraction, REQUEST_TIMEOUT_MS } from "./gemini";
 import { extractionJsonSchema, extractionSchema, intakeRequestSchema } from "./schema";
 
+vi.mock("server-only", () => ({}));
 vi.mock("../../security/rate-limit", () => ({
   consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 4, resetAt: "2026-12-18T00:10:00Z", retryAfterSeconds: 600 })),
 }));
@@ -133,7 +134,7 @@ describe("local intake handler", () => {
   it("does not retry a rate-limited SDK request", async () => {
     const transport = vi.fn(async () => Response.json({ error: { code: 429, message: "Rate limited", status: "RESOURCE_EXHAUSTED" } }, { status: 429 }));
     vi.stubGlobal("fetch", transport);
-    await expect(extractWorkloads("A chatbot", { apiKey: "test-key", model: "gemini-3.1-flash-lite" }))
+    await expect(extractWorkloads("A chatbot", { apiKey: "test-key", model: "gemini-3.1-flash-lite" }, generateGeminiText))
       .rejects.toMatchObject({ code: "PROVIDER_RATE_LIMIT" });
     expect(transport).toHaveBeenCalledTimes(1);
   });
@@ -149,7 +150,7 @@ describe("local intake handler", () => {
       });
     });
     vi.stubGlobal("fetch", transport);
-    await expect(extractWorkloads("Synthetic chatbot", { apiKey: "test-key", model: "gemini-3.1-flash-lite" }))
+    await expect(extractWorkloads("Synthetic chatbot", { apiKey: "test-key", model: "gemini-3.1-flash-lite" }, generateGeminiText))
       .rejects.toMatchObject({ code: "TIMEOUT" });
     expect(timeout).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS);
     expect(transportSignal?.aborted).toBe(true);

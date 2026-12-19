@@ -32,3 +32,11 @@ The engine tests use synthetic prices and the current catalog IDs so mathematica
 
 The suite does not benchmark model output quality or validate live provider invoices.
 
+## LLM budget checks
+
+The budget tests use mocked generation and storage. They cover conservative rounding, configuration, usage validation, exhaustion, simulated concurrent reservations, uncertain failures, reconciliation errors and route rejection without generation. They do not prove PostgreSQL locking or contact Gemini. Run the isolated PostgreSQL verification procedure in SUPABASE.md to check real concurrent transactions and the overrun freeze.
+
+The remote verifier requires a separately provisioned disposable project. It checks concurrency, idempotency, unknown usage, previous-day attribution and discrepancy freezing. Its prerequisites and cleanup limitations are documented in SUPABASE.md.
+
+On 2026-12-19 the remote verifier passed against the isolated `tokenwise-test` project. Twenty concurrent requests yielded ten reservations and ten rejections at a synthetic 100-microdollar limit. Exact-boundary admission, invalid limits, reconciliation idempotency, uncertain usage, previous-day attribution and discrepancy freezing passed. The developer confirmed restricted RPC execution permissions in both projects. Real UTC rollover remains untested. No Gemini requests were made.
+

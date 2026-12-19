@@ -47,11 +47,84 @@ The CLI records migration history. If applying through the SQL Editor instead, o
 
 All tables have RLS enabled, no client policies, and no grants to anonymous or authenticated clients. The service role has explicit data access and bypasses RLS. Keep it on the server and authorize each future operation. Public report endpoints must return an allowlisted projection only. Never include lead details, raw descriptions, or other personal data in report snapshots. Validate and sanitize snapshots before writing them. No public endpoint is provided here.
 
-## Future enforcement and limitations
+## Daily LLM budget
 
-The daily limit is 5,000,000 microdollars ($5). Future transactional code must lock the daily row, check confirmed plus reserved spending before accepting a conservative reservation, create the reservation and update counts atomically. Reconciliation must be idempotent, preserve uncertain reservations until charges are known, and record actual overruns. Handle UTC rollover and provider failures explicitly. The schema alone does not enforce the spending cap.
+Apply `supabase/migrations/20261218000300_atomic_llm_budget.sql` and then `supabase/migrations/20261219000100_harden_llm_reconciliation.sql` after the infrastructure and rate-limit migrations. If the budget migration is already applied, apply only the hardening migration. Review the target and CLI dry run first, or run each pending file once in the Supabase SQL Editor and reconcile migration history as described above. No remote migration is applied automatically.
 
-No budget transaction, lead capture, email delivery or public report route is implemented. Gemini remains development-only.
+Set `GEMINI_DAILY_BUDGET_MICROUSD` to an integer from 1 to 5,000,000. An unset value defaults to 5,000,000. The database accepts only limits within that ceiling and can tighten an existing day's limit. Keep the Gemini key dedicated to TokenWise so other applications cannot spend outside this accounting. This is an application-enforced cap, with pricing and provider usage assumptions, and does not replace a provider billing cap.
+
+The reservation RPC takes a transaction-scoped advisory lock shared with reconciliation, obtains the UTC date from the database clock, and checks confirmed plus reserved microdollars before inserting a reservation and updating the daily aggregate. All callers use the same lock, including across midnight. The reconciliation RPC charges the original reservation's UTC day, releases verified unused capacity once, and retains the full reservation for missing usage, timeouts and ambiguous failures. An accounting discrepancy freezes future reservations across days until an operator investigates. Uncertain reservations require manual review; never release them without verified charges. Database errors fail closed. Both RPCs are restricted to the server role.
+
+The full model input limit is used as the conservative bound for the entire text prompt, including system instructions and schema. The output allowance includes thinking. This reserves 274,432 microdollars per request before reconciliation; a configured limit below that amount cannot admit a request. See PRICING_SOURCES.md for pricing assumptions. Production Gemini access remains disabled.
+
+If reconciliation fails, the reservation stays held and the response fails closed. An operator must investigate held reservations and reconcile only against verified usage. An overrun freezes new reservations when its discrepancy is recorded in PostgreSQL. If the database is unavailable during reconciliation, the application cannot persist that discrepancy until an operator investigates. Monitor reconciliation failures and provider billing before enabling wider access.
+
+### Verify budget concurrency
+
+Use an isolated local PostgreSQL database named `tokenwise_budget_test` on port 54322 with Supabase roles and all four migrations applied. Use a disposable database with empty budget tables, never a shared or remote project. With PowerShell 7 and `psql` installed, configure local PostgreSQL authentication without printing credentials, then run
+
+```powershell
+pwsh -File supabase/tests/verify-llm-budget-concurrency.ps1
+```
+
+The script uses 20 concurrent connections, checks the exact boundary, idempotent reconciliation and overrun freeze. It refuses nonempty budget tables and leaves synthetic records in the disposable database. Dispose of that database after inspection. The script does not call Gemini. Mocked tests cannot establish PostgreSQL concurrency behavior.
+
+### Remote verification on a disposable project
+
+Provision a separate disposable Supabase project and manually apply all four migrations there. Never use the application project for this test. Supply its canonical URL and server key through `TOKENWISE_TEST_SUPABASE_URL` and `TOKENWISE_TEST_SUPABASE_SECRET_KEY` in the local process environment. Keep the application `SUPABASE_URL` configured so the verifier can reject the same project. Do not print or commit keys.
+
+```powershell
+node supabase/tests/verify-llm-budget-remote.mjs --confirm-isolated-project=YOUR_TEST_PROJECT_REF
+```
+
+The verifier requires distinct canonical project references and empty application tables. It creates synthetic reservations, checks concurrent capacity, exact boundaries, invalid limits, reconciliation, uncertain usage, previous-day attribution and discrepancy freezes. It deliberately leaves the test project frozen and does not delete records. Dispose of the test project afterward. Previous-day attribution is simulated. Add `--wait-for-utc-rollover` to also verify a real new UTC budget day; this may wait up to 24 hours. No Gemini calls are made.
+
+#### Configure the remote verifier
+
+Append these entries to the repository's ignored `.env.local` file. Keep the existing `SUPABASE_URL` and application credentials unchanged. Replace the placeholders with the **tokenwise-test** project URL and its server secret key from the Supabase dashboard.
+
+```dotenv
+TOKENWISE_TEST_SUPABASE_URL=https://YOUR_TEST_PROJECT_REF.supabase.co
+TOKENWISE_TEST_SUPABASE_SECRET_KEY=YOUR_TEST_PROJECT_SERVER_SECRET_KEY
+```
+
+The script requires the test project reference to differ from the application reference in `SUPABASE_URL`, rejects a matching key, and requires the explicit reference in the command. Never use a publishable key or put secrets in `.env.example`. The `.env*` ignore rule covers `.env.local`; verify with `git check-ignore -v .env.local` and `git ls-files -- .env.local` (the latter should return nothing). Keep these values out of chat and Git.
+
+Run the command above without `--wait-for-utc-rollover` for the standard check. The script checks the references before making requests. Once started it writes only to the disposable test project and leaves its synthetic accounting frozen.
+
+#### Verify RPC permissions
+
+In the **test project's** SQL Editor, run this read-only query. Expect two rows with `security_definer`, `public_execute`, `anon_execute` and `authenticated_execute` false, and `service_execute` true.
+
+```sql
+select p.oid::regprocedure as function_name,
+       p.prosecdef as security_definer,
+       exists (
+         select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+         where a.grantee = 0 and a.privilege_type = 'EXECUTE'
+       ) as public_execute,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
+       has_function_privilege('service_role', p.oid, 'EXECUTE') as service_execute
+from pg_proc p
+where p.oid in (
+  to_regprocedure('public.reserve_llm_budget(bigint,bigint)'),
+  to_regprocedure('public.reconcile_llm_budget(uuid,bigint,boolean)')
+)
+order by p.oid::regprocedure::text;
+```
+
+The server key alone cannot establish the effective privileges of `anon`, `authenticated` or `PUBLIC` through the standard REST interface. Inspect the deployed grants in SQL Editor.
+
+#### Verification status
+
+The developer confirmed all four migrations were applied to the separate test project. The remote verifier passed on 2026-12-19. Twenty concurrent reservations produced ten accepted and ten rejected at the synthetic 100-microdollar limit. Exact-boundary admission, exhaustion, invalid limits, successful and duplicate reconciliation, retained uncertain usage, previous-day attribution, overrun freezing and conflicting reconciliation were checked.
+
+At verification time, the test reference and key differed from the commented application configuration in `.env.local`. The application URL and key were supplied only to the verifier's isolation check. They were not used for remote requests. The developer subsequently restored the main application configuration.
+
+The verifier left the disposable test project with synthetic accounting and a frozen budget, as designed. The verifier did not contact or modify the main project. The developer subsequently confirmed restricted RPC execution permissions in both projects. The read-only query above remains available for rechecking grants. Real UTC rollover remains untested; previous-day attribution passed using a synthetic fixture.
+
+The server role retains direct table privileges, so a compromised server key can bypass the RPC. The $5 ceiling is enforced by the reservation RPC and daily-limit constraint for normal application configuration. Restrict and rotate server credentials if compromised. Conflicting reconciliations and aggregate overflow freeze future reservations and retain the reported discrepancy for review.
 
 ## Persistent rate limiting
 

@@ -8,6 +8,7 @@ export type IntakeExtraction = z.infer<typeof extractionSchema>;
 export type IntakeErrorCode =
   | "DISABLED" | "INVALID_REQUEST" | "BODY_TOO_LARGE" | "NOT_CONFIGURED"
   | "LOCAL_RATE_LIMIT" | "RATE_LIMITED" | "RATE_LIMIT_UNAVAILABLE" | "INVALID_API_KEY" | "PROVIDER_RATE_LIMIT"
+  | "BUDGET_EXHAUSTED" | "BUDGET_UNAVAILABLE"
   | "TIMEOUT" | "NETWORK_ERROR" | "PROVIDER_ERROR" | "EMPTY_RESPONSE" | "INVALID_RESPONSE";
 
 export type IntakeErrorResponse = {

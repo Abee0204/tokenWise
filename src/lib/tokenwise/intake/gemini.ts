@@ -9,6 +9,8 @@ export const MAX_OUTPUT_TOKENS = 8192;
 
 export type GeminiConfig = { apiKey: string; model: string };
 export type GenerateText = (description: string, config: GeminiConfig, signal: AbortSignal) => Promise<string | undefined>;
+export type GenerationResult = { text: string | undefined; usage: unknown };
+export type GenerateResponse = (description: string, config: GeminiConfig, signal: AbortSignal) => Promise<GenerationResult>;
 
 // Only fixed labels are logged. Provider messages can contain request data.
 function diagnosticCategory(error: unknown) {
@@ -21,7 +23,7 @@ function diagnosticCategory(error: unknown) {
   return "unclassified";
 }
 
-export const generateGeminiText: GenerateText = async (description, config, signal) => {
+export const generateGeminiResponse: GenerateResponse = async (description, config, signal) => {
   const client = new GoogleGenAI({
     apiKey: config.apiKey,
     vertexai: false,
@@ -35,12 +37,16 @@ export const generateGeminiText: GenerateText = async (description, config, sign
       responseMimeType: "application/json",
       responseJsonSchema: extractionJsonSchema,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
+      candidateCount: 1,
       automaticContinuation: false,
       abortSignal: signal,
     },
   });
-  return response.text;
+  return { text: response.text, usage: response.usageMetadata };
 };
+
+// Used by isolated adapter tests. The route uses the budgeted generator.
+export const generateGeminiText: GenerateText = async (...args) => (await generateGeminiResponse(...args)).text;
 
 export function parseExtraction(text: string | undefined): IntakeExtraction {
   if (!text?.trim()) throw new IntakeError("EMPTY_RESPONSE", 502, "The model returned no extraction. Please use manual input.");
@@ -60,7 +66,7 @@ export function parseExtraction(text: string | undefined): IntakeExtraction {
 export async function extractWorkloads(
   description: string,
   config: GeminiConfig,
-  generate: GenerateText = generateGeminiText,
+  generate: GenerateText,
 ): Promise<IntakeExtraction> {
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   try {

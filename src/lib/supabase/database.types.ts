@@ -29,11 +29,14 @@ type RateLimitRow = {
   expires_at: string; request_count: number;
 };
 type DailyUsageRow = {
+  accounting_error: boolean;
   budget_date: string; daily_limit_microusd: number; reserved_microusd: number;
   confirmed_microusd: number; total_requests: number; confirmed_requests: number;
   failed_requests: number; uncertain_requests: number;
 };
 type ReservationRow = {
+  accounting_error: boolean;
+  discrepancy_microusd: number | null;
   id: string; budget_date: string; created_at: string; reconciled_at: string | null;
   reserved_microusd: number; actual_microusd: number | null;
   status: "reserved" | "confirmed" | "failed" | "uncertain";
@@ -57,6 +60,14 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      reserve_llm_budget: {
+        Args: { p_max_microusd: number; p_limit_microusd: number };
+        Returns: { status: string; reservation_id: string | null; remaining_microusd: number; reset_at: string }[];
+      };
+      reconcile_llm_budget: {
+        Args: { p_reservation_id: string; p_actual_microusd: number | null; p_accounting_error: boolean };
+        Returns: { status: string; accounting_error: boolean }[];
+      };
       consume_rate_limit: {
         Args: { p_scope: string; p_ip_hash: string };
         Returns: { allowed: boolean; remaining: number; reset_at: string; retry_after_seconds: number }[];

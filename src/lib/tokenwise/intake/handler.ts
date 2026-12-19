@@ -2,6 +2,7 @@ import { DEFAULT_GEMINI_MODEL, extractWorkloads, type GenerateText } from "./gem
 import { intakeRequestSchema } from "./schema";
 import { IntakeError, type IntakeResponse } from "./types";
 import { consumeRateLimit } from "../../security/rate-limit";
+import { generateBudgetedText, readBudgetLimit } from "./budget";
 
 const MAX_BODY_BYTES = 24_576;
 const MAX_CONCURRENT = 2;
@@ -74,6 +75,7 @@ export function createIntakeHandler(generate?: GenerateText, limit: typeof consu
       if (!apiKey || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(model)) {
         throw new IntakeError("NOT_CONFIGURED", 503, "Local Gemini configuration is missing or invalid.");
       }
+      if (!generate) readBudgetLimit(process.env.GEMINI_DAILY_BUDGET_MICROUSD);
       if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
         throw new IntakeError("INVALID_REQUEST", 415, "Content-Type must be application/json.");
       }
@@ -87,7 +89,7 @@ export function createIntakeHandler(generate?: GenerateText, limit: typeof consu
         const decision = await limit(request, "gemini_intake");
         if (!decision) throw new IntakeError("RATE_LIMIT_UNAVAILABLE", 503, "Extraction is temporarily unavailable. Use manual input.");
         if (!decision.allowed) throw new IntakeError("RATE_LIMITED", 429, "Extraction limit reached. Please try again after the current window resets.", decision.retryAfterSeconds);
-        const data = await extractWorkloads(parsed.data.description, { apiKey, model }, generate);
+        const data = await extractWorkloads(parsed.data.description, { apiKey, model }, generate ?? generateBudgetedText);
         return json({ ok: true, data }, 200);
       } finally {
         active--;
