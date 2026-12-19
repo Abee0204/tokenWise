@@ -601,6 +601,23 @@ select.field-control { color-scheme: dark; }
 .unavailable-note { color: var(--text-muted); font-size: 9px; }
 .report-print-button { min-height: 41px; padding: 0 14px; border: 1px solid var(--olive); color: var(--button-text); background: var(--olive); cursor: pointer; font-size: 11px; font-weight: 600; }
 .report-print-button:hover { background: var(--olive-light); }
+.lead-form { display: grid; gap: 15px; width: min(100%, 680px); }
+.lead-privacy, .lead-feedback, .lead-error { margin: 0; font-size: 13px; line-height: 1.6; }
+.lead-privacy, .lead-optional { color: var(--text-muted); }
+.lead-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lead-fields label { display: grid; gap: 6px; color: var(--text); font-size: 13px; }
+.lead-optional { font-size: 11px; }
+.lead-fields input, .lead-fields select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border); background: var(--espresso); color: var(--text); font: inherit; border-radius: 2px; }
+.lead-consent { display: flex; align-items: flex-start; gap: 9px; color: var(--text); font-size: 13px; line-height: 1.5; }
+.lead-consent input { margin-top: 3px; accent-color: var(--olive); }
+.lead-form :focus-visible { outline: 2px solid var(--olive-light); outline-offset: 3px; }
+.lead-form button { justify-self: start; }
+.lead-form button:disabled { opacity: .65; cursor: wait; }
+.lead-error { color: #f2b18d; }
+.lead-feedback { color: var(--olive-light); }
+@media (max-width: 540px) {
+  .lead-fields { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 920px) {
   .report-header { grid-template-columns: minmax(0, 1fr); }
   .report-meta { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -687,6 +704,7 @@ select.field-control { color-scheme: dark; }
   .segment-table td { font-size: 12px; }
 }
 @media print {
+  .lead-form, .lead-feedback { display: none !important; }
   body { background: #fff !important; color: #171717 !important; }
   .site-header, .calculator-back, .calculator-intro, .calculator-form>.form-root-error, .calculator-form>.workload-card, .calculator-form>.workload-controls, .calculator-form>.submit-area, .calculator-foot, .report-edit-button, .results-stale-notice button, .report-print-button, .unavailable-action { display: none !important; }
   .calculator-wrap { max-width: none; padding: 0; }

@@ -26,7 +26,7 @@ export function ResultsDashboard({ result, stale, onEdit, onRecalculate }: Props
       )}
       <ReportHeader result={result} onEdit={onEdit} />
       <FinancialOverview result={result} />
-      {result.totals.monthlySavings > 1_000 && <ReportCTA result={result} />}
+      {result.totals.monthlySavings > 1_000 && <ReportCTA result={result} stale={stale} />}
       <CostComparisonChart result={result} />
       <SavingsBreakdown result={result} />
       <WorkloadRecommendations result={result} />
@@ -40,7 +40,7 @@ export function ResultsDashboard({ result, stale, onEdit, onRecalculate }: Props
         <p>Published rates can change. Confirm regional, context and contract pricing and evaluate model outputs before changing production traffic.</p>
       </section>
       <MethodologySection result={result} />
-      {result.totals.monthlySavings <= 1_000 && <ReportCTA result={result} />}
+      {result.totals.monthlySavings <= 1_000 && <ReportCTA result={result} stale={stale} />}
     </section>
   );
 }

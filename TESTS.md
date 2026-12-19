@@ -40,3 +40,9 @@ The remote verifier requires a separately provisioned disposable project. It che
 
 On 2026-12-19 the remote verifier passed against the isolated `tokenwise-test` project. Twenty concurrent requests yielded ten reservations and ten rejections at a synthetic 100-microdollar limit. Exact-boundary admission, invalid limits, reconciliation idempotency, uncertain usage, previous-day attribution and discrepancy freezing passed. The developer confirmed restricted RPC execution permissions in both projects. Real UTC rollover remains untested. No Gemini requests were made.
 
+## Secure lead capture
+
+Mocked tests cover email normalization, optional fields, input limits, consent, CTA boundaries, server-side intent validation, idempotent retries, rate limiting and database failures. They verify that saved report requests await integration and do not claim delivery. No live lead records or Gemini requests are used by these tests.
+
+On 2026-12-19, `verify-leads-remote.mjs` passed against the isolated test project using synthetic example.com records. It exercised the real handler and database for insertion, all three intents, server-side calculation, private snapshots, concurrent duplicate protection and persistent rate limiting. The outage check used an injected failure. Synthetic leads and rate-limit buckets were cleaned up. Client-role privileges require the read-only SQL checks in SUPABASE.md. No Gemini or budget operations were performed.
+

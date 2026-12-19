@@ -136,7 +136,7 @@ Apply `supabase/migrations/20261218000200_persistent_rate_limits.sql` after the 
 | `lead_capture` | 3 | 1 hour |
 | `report_creation` | 10 | 1 hour |
 
-Only Gemini uses the limiter today. The database owns policy and UTC-aligned fixed windows. The RPC atomically inserts or increments a counter under its primary-key lock, stopping at the limit. It returns the decision, remaining capacity, reset time and retry delay. Only `service_role` can execute it. The TypeScript policy mirrors the SQL for response validation. Change both in a new migration when changing policy.
+Gemini and lead capture use the limiter. The database owns policy and UTC-aligned fixed windows. The RPC atomically inserts or increments a counter under its primary-key lock, stopping at the limit. It returns the decision, remaining capacity, reset time and retry delay. Only `service_role` can execute it. The TypeScript policy mirrors the SQL for response validation. Change both in a new migration when changing policy.
 
 Set `RATE_LIMIT_SECRET` in `.env.local` to a dedicated cryptographically random secret of at least 32 bytes. Keep it server-side and stable across instances. Rotation creates fresh buckets. IPs are normalized and HMAC-SHA256 hashed before the RPC; raw addresses and secrets are never stored or logged by the limiter.
 
@@ -193,3 +193,42 @@ The configured secret key cannot establish anonymous or authenticated PostgreSQL
 Mocked application tests separately cover HTTP 429 with `Retry-After`, HTTP 503 on database failure, and no Gemini invocation for blocked or unavailable requests. No live Gemini generation was used in verification.
 
 References: [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database migrations](https://supabase.com/docs/guides/deployment/database-migrations), [CLI reference](https://supabase.com/docs/reference/cli/introduction).
+
+## Secure lead capture
+
+Apply `supabase/migrations/20261219000200_secure_lead_capture.sql` after the existing migrations. Review it in SQL Editor and run it on the intended project, or review `supabase db push --dry-run` before an approved CLI push. No remote migration is applied automatically.
+
+The migration adds a private `report_snapshot` to `leads` and an `awaiting_integration` delivery status. Existing RLS and restricted grants remain unchanged. Only report requests store a server-recomputed snapshot; consultation and price-drop requests store contact details and intent without a snapshot. Contact details stay in the private leads table. Report requests do not subscribe users to marketing. No email is sent or meeting booked by this endpoint, and price monitoring is not implemented.
+
+`POST /api/leads` validates the request and uses the existing persistent `lead_capture` policy (three requests per IP per hour). A limiter or database failure returns 503. A blocked request returns 429 with `Retry-After`. The client generates a random submission UUID and reuses it for retries with the same details. The primary key prevents duplicate inserts, and conflicting reuse returns 409 without overwriting a record. A reload creates a new submission ID. Retries count toward the rate limit. Lead retention and future delivery processing require separate operational policies.
+
+### Isolated lead verification
+
+On 2026-12-19 the real server handler and persistent limiter passed against the separate test project. Synthetic example.com submissions covered all intents, optional fields, rejected invalid email and manipulated financial values or intent, server-computed private report snapshots, awaiting-integration status, concurrent duplicate submissions, conflicting reuse and the fourth-request 429 with Retry-After. Only this run's UUID/email pairs and random rate-limit buckets were deleted. The database-outage path was checked with an injected failure. No Gemini requests or budget operations were performed.
+
+To repeat, configure `TOKENWISE_TEST_SUPABASE_URL` and `TOKENWISE_TEST_SUPABASE_SECRET_KEY` in ignored `.env.local` alongside the distinct main project configuration. Confirm the test project reference explicitly. The verifier refuses matching projects or keys and never uses the main project for requests.
+
+```powershell
+$testProjectReference = node -e "require('@next/env').loadEnvConfig(process.cwd(),true,{info(){},error(){}});process.stdout.write(new URL(process.env.TOKENWISE_TEST_SUPABASE_URL).hostname.split('.')[0])"
+node supabase/tests/verify-leads-remote.mjs "--confirm-isolated-project=$testProjectReference"
+```
+
+The secret key bypasses RLS and cannot verify client-role permissions. In each project's SQL Editor, run this read-only query. Expect all four privilege columns to be false for both client roles and true for the server role, with RLS enabled.
+
+```sql
+select r.role_name,
+       has_table_privilege(r.role_name, 'public.leads', 'SELECT') as table_select,
+       has_any_column_privilege(r.role_name, 'public.leads', 'SELECT') as column_select,
+       has_table_privilege(r.role_name, 'public.leads', 'INSERT') as table_insert,
+       has_any_column_privilege(r.role_name, 'public.leads', 'INSERT') as column_insert,
+       c.relrowsecurity as rls_enabled
+from (values ('anon'), ('authenticated'), ('service_role')) as r(role_name)
+cross join pg_class c
+where c.oid = 'public.leads'::regclass;
+
+select policyname, roles, cmd, qual, with_check
+from pg_policies
+where schemaname = 'public' and tablename = 'leads';
+```
+
+No client policies should exist. These deployed role checks remain manual until role-specific credentials or SQL access are available.

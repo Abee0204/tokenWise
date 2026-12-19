@@ -172,8 +172,8 @@ export function CalculatorForm() {
           {engineError && <p role="alert" className="submit-error">{engineError}</p>}
           <p className="submit-note">Deterministic estimates use the saved price catalog and clearly stated assumptions; no model API is called.</p>
         </div>
-        {engineResult && <div ref={resultsRef}><ResultsSummary result={engineResult} stale={resultIsStale} onEdit={editWorkload} onRecalculate={recalculate} /></div>}
       </form>
+        {engineResult && <div ref={resultsRef}><ResultsSummary result={engineResult} stale={resultIsStale} onEdit={editWorkload} onRecalculate={recalculate} /></div>}
       </div>
     </FormProvider>
   );

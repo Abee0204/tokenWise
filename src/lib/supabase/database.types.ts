@@ -22,7 +22,8 @@ type LeadRow = {
   id: string; created_at: string; email: string; company: string | null; role: string | null;
   monthly_ai_spend_band: "under-100" | "100-999" | "1000-9999" | "10000-plus" | "undisclosed" | null;
   report_id: string | null; intent: "consultation" | "price-drop" | "save-report" | "other";
-  email_delivery_status: "not_requested" | "pending" | "sent" | "failed";
+  email_delivery_status: "not_requested" | "awaiting_integration" | "pending" | "sent" | "failed";
+  report_snapshot: Json | null;
 };
 type RateLimitRow = {
   scope: "gemini_intake" | "lead_capture" | "report_creation"; ip_hash: string; window_start: string;
