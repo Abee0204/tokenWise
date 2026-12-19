@@ -7,6 +7,7 @@ import { ReportCTA } from "./report-cta";
 import { ReportHeader } from "./report-header";
 import { SavingsBreakdown } from "./savings-breakdown";
 import { WorkloadRecommendations } from "./workload-recommendations";
+import { ShareReport } from "./share-report";
 
 type Props = {
   result: EngineResult;
@@ -25,6 +26,7 @@ export function ResultsDashboard({ result, stale, onEdit, onRecalculate }: Props
         </div>
       )}
       <ReportHeader result={result} onEdit={onEdit} />
+      {!stale && <ShareReport key={JSON.stringify(result.workloads.map((w) => w.workload))} workloads={result.workloads.map((w) => w.workload)} />}
       <FinancialOverview result={result} />
       {result.totals.monthlySavings > 1_000 && <ReportCTA result={result} stale={stale} />}
       <CostComparisonChart result={result} />

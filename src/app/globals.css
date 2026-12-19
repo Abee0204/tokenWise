@@ -601,6 +601,21 @@ select.field-control { color-scheme: dark; }
 .unavailable-note { color: var(--text-muted); font-size: 9px; }
 .report-print-button { min-height: 41px; padding: 0 14px; border: 1px solid var(--olive); color: var(--button-text); background: var(--olive); cursor: pointer; font-size: 11px; font-weight: 600; }
 .report-print-button:hover { background: var(--olive-light); }
+.share-report { display: grid; justify-items: start; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+.share-report h3 { margin: 0; font: 400 28px/1.1 var(--font-instrument-serif), Georgia, serif; }
+.share-report p { margin: 0; color: var(--text-muted); line-height: 1.6; }
+.share-link { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; width: min(100%, 650px); }
+.share-link label { flex: 1 1 230px; min-width: 0; display: grid; gap: 5px; }
+.share-link input { width: 100%; min-width: 0; padding: 10px; background: var(--espresso); color: var(--text); border: 1px solid var(--border); }
+.shared-report-page { width: min(100% - 32px, 960px); margin: 32px auto 80px; }
+.shared-report-page h1, .shared-report-page h2, .shared-report-page h3 { font-family: var(--font-instrument-serif), Georgia, serif; font-weight: 400; }
+.shared-report-page h1 { font-size: clamp(42px, 7vw, 76px); margin: 12px 0; line-height: 1; }
+.shared-report-page h2 { font-size: clamp(28px, 4vw, 42px); margin: 0 0 16px; }
+.shared-report-page p, .shared-report-page li { color: var(--text-muted); line-height: 1.7; }
+.shared-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 16px; }
+.shared-figures dd { margin: 6px 0 0; font-family: var(--font-ibm-plex-mono), monospace; color: var(--text); }
+.shared-workload { border-top: 1px solid var(--border); padding: 16px 0; }
+.shared-workload summary { cursor: pointer; }
 .lead-form { display: grid; gap: 15px; width: min(100%, 680px); }
 .lead-privacy, .lead-feedback, .lead-error { margin: 0; font-size: 13px; line-height: 1.6; }
 .lead-privacy, .lead-optional { color: var(--text-muted); }
@@ -704,6 +719,7 @@ select.field-control { color-scheme: dark; }
   .segment-table td { font-size: 12px; }
 }
 @media print {
+  .share-report { display: none !important; }
   .lead-form, .lead-feedback { display: none !important; }
   body { background: #fff !important; color: #171717 !important; }
   .site-header, .calculator-back, .calculator-intro, .calculator-form>.form-root-error, .calculator-form>.workload-card, .calculator-form>.workload-controls, .calculator-form>.submit-area, .calculator-foot, .report-edit-button, .results-stale-notice button, .report-print-button, .unavailable-action { display: none !important; }

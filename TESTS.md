@@ -54,3 +54,9 @@ On 2026-12-19, `verify-email-state-remote.mjs` passed against the isolated test 
 
 One approved live report was accepted by Resend. Its stored message ID and deterministic financial snapshot were verified in the isolated project. The recipient confirmed successful inbox delivery. Sending remains disabled locally.
 
+## Public report snapshots
+
+The report tests cover server-side calculation, strict input rejection, private-field exclusion, UUID validation, rate-limit and database failures, concurrent idempotency, and historical snapshot retrieval. External services are mocked. The headless `scripts/verify-report-layout.mjs` check uses a mocked publication response at desktop and 375px viewport widths and verifies that editing hides the stale link. No live report records, Gemini calls or emails are needed.
+
+The opt-in `supabase/tests/verify-reports-remote.mjs` verification passed against the isolated test project. It checked unique UUIDs, concurrent idempotency, rejection of private and financial fields, stored figures against the deterministic engine, version persistence, immutable updates, retrieval and persistent rate limiting. A simulated database outage returned 503. Separate Chrome profiles verified publication confirmation, clipboard copying, unauthenticated retrieval, matching figures, privacy, stale-link invalidation and unchanged historical figures. Desktop and 375px layouts had no horizontal overflow. Synthetic reports and the verifier's rate bucket were cleaned up. Client-role grants still require the read-only SQL checks in SUPABASE.md. No live Gemini or email requests were made.
+

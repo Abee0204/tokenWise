@@ -278,3 +278,48 @@ To repeat the mocked database check, configure distinct test credentials as abov
 $testProjectReference = node -e "require('@next/env').loadEnvConfig(process.cwd(),true,{info(){},error(){}});process.stdout.write(new URL(process.env.TOKENWISE_TEST_SUPABASE_URL).hostname.split('.')[0])"
 node supabase/tests/verify-email-state-remote.mjs "--confirm-isolated-project=$testProjectReference"
 ```
+
+## Unlisted public reports
+
+Apply `supabase/migrations/20261219000400_public_report_snapshots.sql` after the existing migrations using SQL Editor or an approved CLI push. It adds a unique nullable publication request key and prevents updates to report rows. Existing RLS and grants remain unchanged. No remote migration was applied during implementation.
+
+`POST /api/reports` requires explicit publication consent, a random creation key and validated workloads. The server recalculates results, applies the persistent `report_creation` limit of 10 requests per IP per hour, and stores a versioned allowlisted snapshot. Repeating the same key and workloads returns the original link. Conflicting reuse returns 409. Database or limiter failures return 503. Reports are independent of leads and email.
+
+The unlisted `/reports/[id]` page reads the stored snapshot using the server-only client. It never recalculates historical prices. Anyone with the UUID link can view it. Workload IDs, free-text descriptions, contact data, IP addresses and internal creation keys are excluded. The page requests no indexing and uses a no-referrer policy. There is no listing endpoint or automatic expiry. Treat links as shareable access credentials and plan a retention policy before production.
+
+### Step 8.1 verification
+
+The isolated test project passed real report insertion and retrieval, UUID uniqueness, concurrent idempotency, immutable-update rejection, version persistence, deterministic financial comparison, rejection of private and financial fields, and the persistent report limit with Retry-After. A simulated Supabase outage returned 503. No Gemini or email calls were made. Only the verifier's random publication keys and its random-keyed local rate bucket were deleted.
+
+Two independent Chrome profiles verified confirmation before publication, copying and opening the link without authentication or existing local storage, matching figures, no synthetic private workload identifier on the page, and an unchanged published snapshot after editing the original. The dashboard and shared page were checked at desktop and 375px widths for horizontal overflow. The client-role permissions require a separate check because the verifier uses server credentials.
+
+To repeat, set `TOKENWISE_TEST_SUPABASE_URL` and `TOKENWISE_TEST_SUPABASE_SECRET_KEY` in ignored `.env.local` alongside the distinct main project configuration. Chrome is required; set `CHROME_PATH` if it is not installed in the default location. The verifier copies the app into a temporary ignored build directory, uses an isolated loopback server, and cleans up only its synthetic records.
+
+```powershell
+$testProjectReference = node -e "require('@next/env').loadEnvConfig(process.cwd(),true,{info(){},error(){}});process.stdout.write(new URL(process.env.TOKENWISE_TEST_SUPABASE_URL).hostname.split('.')[0])"
+node supabase/tests/verify-reports-remote.mjs "--confirm-isolated-project=$testProjectReference"
+```
+
+Run these read-only queries in each project's SQL Editor to verify client permissions. Expect false for every client privilege, no PUBLIC grants, RLS enabled and no client policies. The server role bypasses RLS and cannot prove client-role restrictions by itself.
+
+```sql
+select r.role_name,
+       has_table_privilege(r.role_name, 'public.reports', 'SELECT') as can_select,
+       has_table_privilege(r.role_name, 'public.reports', 'INSERT') as can_insert,
+       has_table_privilege(r.role_name, 'public.reports', 'UPDATE') as can_update,
+       has_table_privilege(r.role_name, 'public.reports', 'DELETE') as can_delete,
+       has_any_column_privilege(r.role_name, 'public.reports', 'SELECT') as column_select,
+       has_any_column_privilege(r.role_name, 'public.reports', 'INSERT') as column_insert,
+       has_any_column_privilege(r.role_name, 'public.reports', 'UPDATE') as column_update,
+       c.relrowsecurity as rls_enabled
+from (values ('anon'), ('authenticated')) r(role_name)
+cross join pg_class c where c.oid = 'public.reports'::regclass;
+
+select a.privilege_type
+from pg_class c
+cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+where c.oid = 'public.reports'::regclass and a.grantee = 0;
+
+select policyname, roles, cmd, qual, with_check
+from pg_policies where schemaname = 'public' and tablename = 'reports';
+```

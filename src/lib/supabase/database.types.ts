@@ -15,6 +15,7 @@ type Table<Row, Required extends keyof Row, Relationships extends unknown[] = []
 
 type ReportRow = {
   id: string; created_at: string; workload_snapshot: Json; optimization_snapshot: Json;
+  creation_key: string | null;
   current_monthly_cost: number; optimized_monthly_cost: number; monthly_savings: number;
   annual_savings: number; pricing_version: string; report_schema_version: number;
 };
