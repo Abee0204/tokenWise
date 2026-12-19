@@ -2,6 +2,7 @@ import { fork, spawn } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, rm, symlink, unlink } from "node:fs/promises";
+import { readFileSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
@@ -78,10 +79,58 @@ if (process.argv.includes("--serve-isolated")) {
     process.exit(1);
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const root = path.resolve(".next");
+  const manifestRoot = path.resolve(".verification");
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  async function cleanupRecords(creationKeys, hash) {
+    async function retry(operation) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const { error } = await operation(AbortSignal.timeout(30000));
+          if (!error) return true;
+        } catch { /* A bounded retry is safe for these exact synthetic deletes. */ }
+        if (attempt < 2) await sleep(1000 * (attempt + 1));
+      }
+      return false;
+    }
+    let ok = true;
+    for (const creationKey of creationKeys) {
+      if (!await retry((signal) => client.from("reports").delete().eq("creation_key", creationKey).abortSignal(signal))) ok = false;
+    }
+    if (!await retry((signal) => client.from("rate_limits").delete().eq("scope", "report_creation")
+      .eq("ip_hash", hash).abortSignal(signal))) ok = false;
+    return ok;
+  }
+  const cleanupArg = process.argv.find((arg) => arg.startsWith("--cleanup-manifest="));
+  if (cleanupArg) {
+    const name = cleanupArg.slice("--cleanup-manifest=".length);
+    assert(/^report-cleanup-[0-9a-f-]{36}\.json$/.test(name), "Invalid cleanup manifest.");
+    const file = path.join(manifestRoot, name);
+    const manifest = JSON.parse(readFileSync(file, "utf8"));
+    assert(manifest.project === ref && Array.isArray(manifest.keys) && manifest.keys.every((v) => uuid.test(v)) &&
+      /^[0-9a-f]{64}$/.test(manifest.ipHash), "Invalid cleanup manifest.");
+    if (!await cleanupRecords(manifest.keys, manifest.ipHash)) {
+      console.error("Synthetic cleanup failed; manifest retained.");
+      process.exit(1);
+    }
+    unlinkSync(file);
+    console.log("Synthetic cleanup completed.");
+    process.exit(0);
+  }
   const secret = randomBytes(32).toString("hex");
   const ipHash = createHmac("sha256", secret).update("ip:v1:127.0.0.1").digest("hex");
   const keys = new Set();
-  const root = path.resolve(".next");
+  mkdirSync(root, { recursive: true });
+  mkdirSync(manifestRoot, { recursive: true, mode: 0o700 });
+  const manifestName = `report-cleanup-${randomUUID()}.json`;
+  const manifestFile = path.join(manifestRoot, manifestName);
+  function recordManifest() {
+    writeFileSync(manifestFile, JSON.stringify({ project: ref, keys: [...keys], ipHash }), { mode: 0o600 });
+  }
+  function trackKey(value) {
+    if (uuid.test(value) && !keys.has(value)) { keys.add(value); recordManifest(); }
+  }
+  recordManifest();
   const workspace = path.join(root, `report-verification-${randomUUID()}`);
   await mkdir(workspace, { recursive: true });
   for (const file of ["src", "public", "package.json", "tsconfig.json", "next.config.ts", "next-env.d.ts"]) {
@@ -157,7 +206,7 @@ if (process.argv.includes("--serve-isolated")) {
       const message = JSON.parse(data);
       if (message.method === "Runtime.bindingCalled" && message.params.name === "recordReportKey") {
         const value = message.params.payload;
-        if (/^[0-9a-f-]{36}$/.test(value)) keys.add(value);
+        trackKey(value);
       }
       if (!message.id) return;
       const waiter = pending.get(message.id);
@@ -219,7 +268,7 @@ if (process.argv.includes("--serve-isolated")) {
     console.log("Isolated server ready.");
     stage = "initial API check";
     const probeKey = randomUUID();
-    keys.add(probeKey);
+    trackKey(probeKey);
     const probe = await fetch(origin + "/api/reports", { method: "POST", headers: {
       "content-type": "application/json", origin,
     }, body: JSON.stringify({ creationKey: probeKey, publish: true, workloads: [input] }), signal: AbortSignal.timeout(90000) });
@@ -230,7 +279,7 @@ if (process.argv.includes("--serve-isolated")) {
     const post = async (body) => fetch(origin + "/api/reports", { method: "POST",
       headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: timeout() });
     const creationKey = randomUUID();
-    keys.add(creationKey);
+    trackKey(creationKey);
     const body = { creationKey, publish: true, workloads: [input] };
     const concurrent = await Promise.all([post(body), post(body), post(body)]);
     const replies = await Promise.all(concurrent.map((r) => r.json()));
@@ -376,13 +425,11 @@ if (process.argv.includes("--serve-isolated")) {
         await rm(item.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
       }
     }
-    for (const creationKey of keys) {
-      const { error } = await client.from("reports").delete().eq("creation_key", creationKey).abortSignal(timeout());
-      if (error) { failed = true; console.error("Synthetic report cleanup failed:", error.code || "transport"); }
+    if (await cleanupRecords(keys, ipHash)) unlinkSync(manifestFile);
+    else {
+      failed = true;
+      console.error(`Synthetic cleanup incomplete. Retained .verification/${manifestName} for exact-key cleanup.`);
     }
-    const { error } = await client.from("rate_limits").delete().eq("scope", "report_creation")
-      .eq("ip_hash", ipHash).abortSignal(timeout());
-    if (error) { failed = true; console.error("Synthetic rate bucket cleanup failed:", error.code || "transport"); }
     await Promise.race([new Promise((resolve) => server.exitCode !== null || server.signalCode !== null ?
       resolve() : server.once("close", resolve)), sleep(5000)]);
     if (path.dirname(workspace) === root && path.basename(workspace).startsWith("report-verification-")) {

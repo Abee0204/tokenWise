@@ -66,3 +66,35 @@ Rendering tests check stored historical figures and attribution, private-field s
 
 `node scripts/verify-public-report-layout.mjs` passed with synthetic fixtures in independent Chrome profiles at 1440, 768, 390 and 375px. It checked horizontal overflow, headings, private text exclusion, clipboard copying, a fresh session and browser PDF output with controls hidden. Set `CHROME_PATH` if Chrome is installed elsewhere. The fixture uses a temporary local copy of the page and does not contact Supabase, Gemini or Resend.
 
+## Step 8.3 integration and regression review
+
+The following checks were run in this session. The browser flow uses a temporary local app copy, synthetic report fixture and intercepted API responses. The isolated database checks use the distinct test project and synthetic records. No live Gemini or Resend requests were made.
+
+| Scenario | Expected | Actual | Status | Infrastructure |
+| --- | --- | --- | --- | --- |
+| Landing navigation and FAQ keyboard | Calculator opens; one FAQ open at a time | Enter, switching and closing worked | Pass | Chrome, local |
+| Manual entry and persistence | Valid inputs survive reload | Draft restored and calculation succeeded | Pass | Chrome, localStorage |
+| AI extraction and review | Show loading, errors and editable inferred fields | Injected failure and successful draft reviewed and appended | Pass | Mocked API |
+| Multiple workloads and stale state | Recalculate; hide stale share link after edits | Both workloads retained; stale notice and link removal observed | Pass | Chrome, local engine |
+| Financial consistency | Matching totals and incremental attribution | Calculator, private lead snapshot, email, public snapshot and rendered figures agree; historical snapshot unchanged | Pass | Vitest, mocked storage and provider |
+| Lead consent and feedback | Require consent; avoid false delivery or booking claims | Invalid submission blocked; failure, acceptance, consultation and price-drop messages checked | Pass | Chrome, mocked API |
+| Public report interaction | Confirm publication, copy, open separately and print | Link copied; fresh profile loaded fixture; PDF generated | Pass | Chrome, mocked publication |
+| Responsive layout | No horizontal overflow at requested widths | 1440, 1024, 768, 390 and 375px passed on landing, results and public view | Pass | Chrome, local |
+| Lead insertion, duplicate protection and limits | Private insert; reject manipulation and excess requests | Concurrent duplicate and rate-limit checks passed | Pass | Isolated Supabase |
+| Email state transitions | One claim; preserve failed and uncertain leads | Acceptance ID, duplicate claim, failure, uncertainty and recovery passed | Pass | Isolated Supabase, mocked Resend |
+| Public storage and privacy | Unique immutable snapshot, idempotency, bounded requests | Stored figures, UUIDs, rejected private fields, immutable update and rate limiting passed | Pass | Isolated Supabase |
+| Database outage and provider timeout | Fail closed; retain uncertain reservations | Injected outage returned 503; mocked timeouts retained reservations | Pass | Mocked failures |
+| Atomic LLM budget | Reject over-budget and concurrent reservations | Simulated exact boundaries, concurrent rejection and reconciliation passed | Pass | Mocked; live re-test blocked to preserve frozen budget |
+| Client database permissions | Anonymous and authenticated roles denied | Migration grants reviewed; no test client-role credentials or SQL connection available | Blocked | Verify read-only SQL in SUPABASE.md |
+| Invalid report IDs and versions | Return unavailable page without exposing data | Invalid, missing, malformed and unsupported snapshots covered | Pass | Vitest, mocked storage |
+| Credential exposure | No configured secrets or recognizable keys in tracked files | 109 files scanned, no matches; local sending and intake disabled | Pass | Local scan |
+| Production build | Build successfully | Turbopack blocked by loopback EACCES and Google Fonts connectivity; Webpack passed with permitted access | Pass with fallback | Local build |
+
+The final suite passed 106 tests. Lint, typecheck and `git diff --check` passed. The browser harness now tests error feedback and the three lead intents using synthetic responses.
+
+### Verification issues and limits
+
+Vitest previously discovered copied tests inside temporary `.next` fixture workspaces. The configuration now excludes build directories. The remote report verifier also gained bounded cleanup retries and a local exact-key recovery manifest under ignored `.verification` if cleanup fails. With a retained manifest, run the same verifier with `--confirm-isolated-project=<test-reference> --cleanup-manifest=<manifest-filename>` after checking the test project configuration.
+
+An earlier run passed report assertions but two cleanup requests timed out. A read-only count found two recent rows matching the synthetic fixture. That run did not record their exact keys, so they were left untouched for manual review. The subsequent run passed with successful cleanup. No budget records or main-project records were modified.
+
