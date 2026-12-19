@@ -101,3 +101,53 @@
 - Integrate Resend transactional email.
 - Add public report storage and shareable URLs.
 - Run backend integration tests.
+
+## Day 5 — 2026-12-19
+
+**Hours worked:** Approximately 5.5 hours, excluding breaks.
+
+**Shipped today:**
+
+- Implemented atomic daily LLM spending limits with conservative cost reservations and usage reconciliation.
+- Verified concurrent budget reservations against an isolated Supabase database.
+- Implemented secure lead capture with consent, persistent rate limiting, server-side financial recalculation and duplicate protection.
+- Integrated Resend transactional email delivery with branded HTML and plain-text reports.
+- Implemented atomic email delivery claims, idempotency and failure recovery.
+- Successfully sent one controlled real report email and confirmed inbox delivery.
+- Implemented immutable, versioned public report storage with secure UUID-based sharing.
+- Built a standalone public report dashboard with financial charts, recommendations, alternatives, assumptions, clipboard copying and print/PDF support.
+- Completed comprehensive integration and regression testing across the application.
+- Increased the automated test suite from 64 to 106 passing tests.
+- Updated EMAIL.md, SUPABASE.md and TESTS.md with implementation decisions and verification results.
+- AI coding assistance supported implementation, debugging and verification. Automated provider tests used mocks.
+
+**Learned:**
+
+- Atomic database operations are essential for enforcing spending limits and preventing duplicate submissions under concurrency.
+- Conservative cost reservations protect against uncertain provider usage, while reconciliation releases unused reservations.
+- Provider acceptance of an email does not guarantee inbox delivery.
+- Email idempotency and uncertain delivery states require careful recovery strategies to prevent duplicate messages.
+- Immutable report snapshots preserve historical financial accuracy even when model prices change.
+- Public report serialization must explicitly exclude private and confidential information.
+- Integration testing reveals cross-layer consistency and infrastructure issues that isolated unit tests may miss.
+
+**Stuck on:**
+
+- Turbopack production builds encountered sandbox loopback permission and font access errors. Webpack production builds passed.
+- Actual UTC midnight budget rollover remains untested, although previous-day attribution passed.
+- Two recent rows in the isolated test database matched the synthetic report fixture after cleanup timed out. They were left untouched because their exact identifiers were unavailable.
+- Final client-role database permission verification remains outstanding where not already manually confirmed.
+- Production email delivery to arbitrary recipients requires a verified sending domain.
+- Email links to public reports remain deferred pending explicit publication consent and a trusted canonical URL.
+- Production Gemini and Resend sending remain disabled pending final configuration and security review.
+
+**Tomorrow:**
+
+- Implement dynamic Open Graph images and Twitter/X card metadata.
+- Connect public report links to transactional emails with explicit publication consent.
+- Complete production security and database permission verification.
+- Configure production Gemini and email delivery.
+- Deploy the application to Vercel.
+- Implement GitHub Actions CI.
+- Perform production smoke testing and Lighthouse audits.
+- Continue mandatory assignment documentation and customer conversations.
