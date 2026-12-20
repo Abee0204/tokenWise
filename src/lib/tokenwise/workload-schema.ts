@@ -2,6 +2,9 @@ import { z } from "zod";
 import { AI_PROVIDER_IDS, QUALITY_REQUIREMENTS, TASK_TYPES, type WorkloadInput } from "./types";
 import { isModelForProvider } from "./model-catalog";
 
+// Browser CSP blocks Zod's dynamic Function probe. Use its interpreter there.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 const finiteNumber = z.union([z.string(), z.number()]).transform((value) =>
   typeof value === "number" ? value : value.trim() === "" ? Number.NaN : Number(value),
 ).pipe(z.number({ error: "Enter a number." }).finite("Enter a finite number."));

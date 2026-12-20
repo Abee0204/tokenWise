@@ -118,3 +118,17 @@ An earlier run stopped during the report-limit scenario without capturing the pr
 
 An association-update failure after insertion was not induced. Client-role execution privileges require the read-only SQL checks in SUPABASE.md. Database rollback on a rejected insert was verified; rollback after a failed lead update remains untested.
 
+## Step 9.3 production readiness
+
+The full suite passed 126 tests. Production gate tests use mocked rate limiting, budget RPCs and Gemini. They cover disabled or incomplete configuration, preview rejection, invalid budgets and models, reservation ordering, provider failure, origin checks and sender validation. No live providers or database writes were used.
+
+### Final isolated and browser verification
+
+The isolated consented-email verifier passed real Supabase publication, concurrent duplicate protection, financial consistency, privacy, immutability, mismatch rejection, rate limiting and rejected insertion. Resend was mocked. The target project and key were checked against the main configuration before writes. Exact synthetic record identifiers were cleaned up and read-only counts returned zero. No budget or main-project records were changed.
+
+The production browser smoke test passed with a Webpack build, Chrome and the isolated database. It verified security headers, disabled intake, cross-origin rejection, calculator interaction, public report rendering, clipboard copying and PNG dimensions. An initial run detected a caught Zod dynamic-function probe blocked by CSP. Browser-side JIT-less mode removed the violation on the final run. The smoke test cleans up its exact synthetic report and rate bucket.
+
+Production activation and budget ordering are covered by mocked tests. No live Gemini or Resend requests were made. Direct SQL access was unavailable, so installed guard text, actual role privileges and rollback after a forced association-update failure were not independently tested. Run the read-only queries in `supabase/audits/production-security.sql` in the SQL Editor. A successful publication alone does not prove the failure path.
+
+The local Webpack production build and a loopback smoke test passed, including security headers, disabled intake and cross-origin rejection. The default Turbopack build failed on sandbox loopback permissions and Google Fonts access. The isolated guard migration was reported applied; its failure path remains untested as described above.
+

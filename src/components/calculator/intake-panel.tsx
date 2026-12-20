@@ -85,7 +85,7 @@ export function IntakePanel({ onImport, onManual }: Props) {
         <h2 id="intake-heading">Describe your workloads.</h2>
         <p>Describe your usage in your own words. Gemini extracts a draft for you to review before calculating.</p>
       </div>
-      <p className="intake-note">Available in enabled local development sessions. Your description is sent to Gemini when you extract and is not saved in this browser.</p>
+      <p className="intake-note">When enabled, extraction sends your description to Gemini. It is not saved in this browser. Manual entry is always available.</p>
       <label className="form-field" htmlFor="intake-description">
         <span className="form-field-top">Workload description</span>
         <textarea id="intake-description" className="field-control intake-textarea" value={description} maxLength={4000}

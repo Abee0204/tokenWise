@@ -16,6 +16,8 @@ export function emailConfiguration(env: Environment) {
   const address = /^(?:[^<>\r\n]+ <([^<>\r\n]+)>|([^<>\r\n]+))$/.exec(from);
   const email = address?.[1] ?? address?.[2];
   if (!key || !/^re_[A-Za-z0-9_-]+$/.test(key) || !email || !z.email().safeParse(email).success ||
+    (env.NODE_ENV === "production" && (env.VERCEL !== "1" || env.VERCEL_ENV !== "production" ||
+      env.RESEND_SENDER_VERIFIED !== "true")) ||
     (email.toLowerCase().endsWith("@resend.dev") && env.NODE_ENV !== "development")) {
     return { kind: "invalid" } as const;
   }
@@ -106,9 +108,7 @@ export function createReportDelivery(
     } catch { /* A transport failure may occur after provider acceptance. */ }
     try { await storage.finish(id, outcome, messageId); } catch {
       // A sending or accepted state prevents another attempt.
-      if (outcome === "accepted" && z.uuid().safeParse(id).success && z.uuid().safeParse(messageId).success) {
-        console.error("Report email acceptance could not be recorded.", { leadId: id, providerMessageId: messageId });
-      }
+      if (outcome === "accepted") console.error("Report email acceptance could not be recorded.");
       return "uncertain";
     }
     return outcome;

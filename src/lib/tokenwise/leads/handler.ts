@@ -8,6 +8,7 @@ import { leadIntentForSavings, leadRequestSchema, type LeadRequest } from "./sch
 import { createReportDelivery, type ReportEmailStatus } from "../email/delivery";
 import { canonicalAppOrigin } from "../reports/metadata";
 import { publishForLead } from "../reports/lead-publication";
+import { allowsSameOriginPost } from "../../security/request-origin";
 
 const MAX_BODY_BYTES = 32_768;
 type LeadRecord = {
@@ -70,9 +71,7 @@ export function createLeadHandler(
 ) {
   return async function POST(request: Request) {
     try {
-      const origin = request.headers.get("origin");
-      if (request.headers.get("sec-fetch-site") === "cross-site" ||
-        (origin && origin !== new URL(request.url).origin)) return reply(403, "FORBIDDEN");
+      if (!allowsSameOriginPost(request, environment)) return reply(403, "FORBIDDEN");
       if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
         return reply(415, "INVALID_REQUEST");
       }

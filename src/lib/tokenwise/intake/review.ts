@@ -45,7 +45,7 @@ export function isAnalysisStale(analyzed: WorkloadInput[] | null, current: Workl
 }
 
 const messages: Partial<Record<IntakeErrorCode, string>> = {
-  DISABLED: "Gemini intake is available only in an enabled local development session. Use manual entry to continue.",
+    DISABLED: "Gemini intake is currently unavailable. Use manual entry to continue.",
   NOT_CONFIGURED: "Gemini is not configured on this server. Use manual entry or check the local server configuration.",
   INVALID_API_KEY: "Gemini credentials were rejected. Check the local server configuration or enter workloads manually.",
   INVALID_REQUEST: "Enter a description of up to 4,000 characters.",

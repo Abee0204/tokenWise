@@ -7,6 +7,7 @@ import { consumeRateLimit } from "../../security/rate-limit";
 import { optimizeWorkloads, CostEngineError } from "../engine";
 import { makePublicSnapshot, publicReportSchema, publicWorkload, reportRequestSchema } from "./snapshot";
 import { z } from "zod";
+import { allowsSameOriginPost } from "../../security/request-origin";
 
 function reply(status: number, body: object, retry?: number) {
   return Response.json(body, { status, headers: {
@@ -39,9 +40,7 @@ export function createReportHandler(
 ) {
   return async (request: Request) => {
     try {
-      const origin = request.headers.get("origin");
-      if (request.headers.get("sec-fetch-site") === "cross-site" ||
-        (origin && origin !== new URL(request.url).origin)) return reply(403, { error: "FORBIDDEN" });
+      if (!allowsSameOriginPost(request)) return reply(403, { error: "FORBIDDEN" });
       if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
         return reply(415, { error: "INVALID_REQUEST" });
       }
