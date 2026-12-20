@@ -167,3 +167,15 @@ The two production Lighthouse findings were addressed locally. Small landing-pag
 A mobile Lighthouse run against the local Webpack production build scored performance 99, accessibility 100 and best practices 100. Color contrast and label-content-name-mismatch both passed. This change has not been deployed. The synthetic production report 3378f9c8-6297-45c3-a117-b74c49f074ed remains in place.
 
 The seven production screenshots and the production smoke-test sections of TESTS.md and DEPLOYMENT.md were reviewed for private information. No contact details or recognizable credentials were found in the review.
+
+## Continuous integration
+
+The GitHub Actions workflow in .github/workflows/ci.yml runs on pushes to main, pull requests targeting main and manual workflow dispatch. It uses Node.js 24 LTS on Ubuntu, caches npm's package data using package-lock.json and has a 15-minute timeout. A newer run cancels an in-progress run for the same workflow and ref. The GitHub token has read-only repository contents permission.
+
+The workflow runs npm ci, npm run lint, npx next typegen, npm run typecheck and npm test. Type generation supplies the Next.js route types and next-env.d.ts in a clean checkout. The Vitest suite includes mocked cross-layer integration tests. Gemini, Resend and Supabase are not contacted by these tests. Provider activation flags are disabled in the workflow and no production or test database credentials are supplied.
+
+Remote Supabase verification scripts, live Gemini and Resend checks, and browser/deployment smoke tests remain separate, explicitly authorized procedures. They are excluded from the default CI job.
+
+To inspect a failure, open the repository's Actions tab, select CI and the relevant run, then expand the failed job and step. Reproduce with Node.js 24 using the commands above. Manual runs are available through Run workflow once the workflow exists on the default branch.
+
+A clean local copy passed npm ci, lint, type generation, typecheck and all 126 tests. The YAML parsed successfully. GitHub Actions execution has not yet been verified.
