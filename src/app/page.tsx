@@ -128,7 +128,7 @@ export default function Home() {
             </div>
             <ProductPreview />
           </div>
-          <a className="hero-scroll" href="#providers" aria-label="Scroll to supported providers"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} aria-hidden="true" /></a>
+          <a className="hero-scroll" href="#providers" aria-label="Scroll to explore supported providers"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} aria-hidden="true" /></a>
         </section>
 
         <section className="provider-strip" id="providers" aria-label="Providers in the TokenWise catalog">

@@ -132,3 +132,38 @@ Production activation and budget ordering are covered by mocked tests. No live G
 
 The local Webpack production build and a loopback smoke test passed, including security headers, disabled intake and cross-origin rejection. The default Turbopack build failed on sandbox loopback permissions and Google Fonts access. The isolated guard migration was reported applied; its failure path remains untested as described above.
 
+
+## Production smoke test
+
+The live site at https://token-wise-six.vercel.app/ was tested with Chrome and one synthetic workload. One report was published with explicit consent at [3378f9c8-6297-45c3-a117-b74c49f074ed](https://token-wise-six.vercel.app/reports/3378f9c8-6297-45c3-a117-b74c49f074ed). It remains in production for review. No leads, emails or Gemini requests were submitted.
+
+| Scenario | Expected | Actual | Status |
+| --- | --- | --- | --- |
+| HTTPS and navigation | Secure pages return 200 | HTTP redirects with 308 to HTTPS, landing and calculator return 200 | Pass |
+| Branding | TokenWise title and icons | Title, favicon, SVG and Apple icon verified, no development indicator | Pass |
+| Assets and headers | Assets load with security headers | 17 referenced JS, CSS and font assets returned successfully, security headers present | Pass |
+| Calculator | Validate, add, duplicate, remove, calculate and reset | All actions worked, draft survived reload and edits marked results stale | Pass |
+| Responsive layout | No overflow at 1440, 1024, 768, 390 and 375px | Landing, calculator and report passed width checks, mobile menu opened with Enter | Pass |
+| Financial consistency | Match deterministic engine and stored report | $140.66 current, $1.91 optimized, $138.75 monthly savings, $1,665.01 annual savings, 98.6% reduction | Pass |
+| Public report | Separate session, copy and print | Published report returned 200, separate profile loaded it, clipboard and print PDF succeeded | Pass |
+| Report privacy | No contact or internal workload data | No email-like strings in rendered HTML, synthetic input contained no contact data | Pass |
+| OG and social metadata | HTTPS canonical URL and valid image | 1200 × 630 PNG returned 200 with public max-age 3600, correct figures, absolute OG and Twitter image URLs, noindex | Pass |
+| Invalid requests | Reject invalid IDs and payloads | Invalid and nonexistent report IDs returned 404, cross-origin report and lead POSTs returned 403, invalid payloads returned 400 | Pass |
+| Provider boundaries | Disabled intake and no live sends | Intake returned 404 DISABLED, no provider calls made | Pass |
+| Resend production state | Confirm disabled delivery | No lead submitted and no production environment access | Blocked |
+| Credentials | No recognizable secrets in public bundles | 17 public assets scanned with no matches for checked secret patterns | Pass |
+| Browser diagnostics | No console errors, hydration warnings or CSP violations | No errors, warnings, failed resources or CSP events recorded in tested flows | Pass |
+
+The report was retrieved through the application after publication. Direct database access was not used, so database row contents and grants were not independently inspected. No production records were deleted. The exact synthetic report ID above identifies the sole record created for this test.
+
+A single mobile Lighthouse 13.9.1 audit scored performance 100, accessibility 95 and best practices 100. All targets were met. Lighthouse flagged 16 contrast nodes, mainly small terracotta labels, and a label/content mismatch on the hero scroll link. These remain open for review. The audit report is stored locally in the ignored .verification directory.
+
+Screenshots [desktop](docs/screenshots/production-landing-1440.png), [mobile](docs/screenshots/production-landing-390.png), [calculator](docs/screenshots/production-calculator-1440.png), [mobile report](docs/screenshots/production-report-390.png), [OG preview](docs/screenshots/production-og-preview.png).
+
+### Accessibility follow-up
+
+The two production Lighthouse findings were addressed locally. Small landing-page terracotta labels now use #d29a70, with contrast ratios of 6.48:1 on espresso and 5.65:1 on the secondary surface. The hero scroll link's accessible name includes its visible label.
+
+A mobile Lighthouse run against the local Webpack production build scored performance 99, accessibility 100 and best practices 100. Color contrast and label-content-name-mismatch both passed. This change has not been deployed. The synthetic production report 3378f9c8-6297-45c3-a117-b74c49f074ed remains in place.
+
+The seven production screenshots and the production smoke-test sections of TESTS.md and DEPLOYMENT.md were reviewed for private information. No contact details or recognizable credentials were found in the review.

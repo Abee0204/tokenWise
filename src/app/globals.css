@@ -9,6 +9,7 @@
   --olive: #a4a16a;
   --olive-light: #c4c18b;
   --terracotta: #b47c50;
+  --terracotta-text: #d29a70;
   --border: #78604a;
   --border-soft: #594332;
   --button-text: #252319;
@@ -95,7 +96,7 @@ button { font: inherit; }
 
 .section { width: min(100%, 1360px); padding: 118px 56px; margin: 0 auto; }
 .section-kicker { display: flex; gap: 17px; margin-bottom: 50px; color: var(--text-muted); font-family: var(--font-ibm-plex-mono), monospace; font-size: 9px; letter-spacing: .09em; }
-.section-kicker span:first-child { color: var(--terracotta); }
+.section-kicker span:first-child { color: var(--terracotta-text); }
 .intro-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(48px, 8vw, 125px); }
 .intro-heading h2, .section-heading h2, .method-heading h2, .audience-copy h2, .faq-intro h2, .closing-content h2 { margin: 22px 0 0; font-family: var(--font-instrument-serif), Georgia, serif; font-size: clamp(48px, 5vw, 70px); font-weight: 400; line-height: .99; letter-spacing: -.025em; }
 .intro-deck { max-width: 410px; margin: 24px 0 0; color: var(--text-muted); font-size: 15px; line-height: 1.8; }
@@ -116,7 +117,7 @@ button { font: inherit; }
 .section-aside { max-width: 355px; margin: 0 0 6px; color: var(--text-muted); font-size: 14px; line-height: 1.8; }
 .concern-list { border-top: 1px solid var(--border); }
 .concern-row { min-height: 101px; display: grid; grid-template-columns: 62px minmax(190px, .9fr) 1.3fr 20px; align-items: center; gap: 24px; border-bottom: 1px solid var(--border); }
-.row-number { color: var(--terracotta); font-family: var(--font-ibm-plex-mono), monospace; font-size: 10px; }
+.row-number { color: var(--terracotta-text); font-family: var(--font-ibm-plex-mono), monospace; font-size: 10px; }
 .concern-row h3, .method-row h3, .process-step h3 { margin: 0; color: var(--text); font-size: 15px; font-weight: 500; }
 .concern-row p { max-width: 570px; margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
 .concern-row svg { color: var(--olive); }
@@ -139,7 +140,7 @@ button { font: inherit; }
 .method-row { min-height: 133px; display: grid; grid-template-columns: 35px minmax(175px, .85fr) 1.15fr 62px; align-items: start; gap: 17px; padding: 25px 0; border-bottom: 1px solid var(--border); }
 .method-row h3 { font-size: 13px; line-height: 1.6; }
 .method-row p { margin: 0; color: var(--text-muted); font-size: 11px; line-height: 1.75; }
-.method-status { padding-top: 2px; color: var(--terracotta); font-family: var(--font-ibm-plex-mono), monospace; font-size: 7px; letter-spacing: .06em; }
+.method-status { padding-top: 2px; color: var(--terracotta-text); font-family: var(--font-ibm-plex-mono), monospace; font-size: 7px; letter-spacing: .06em; }
 
 .features-section { padding-top: 128px; padding-bottom: 128px; }
 .audience-layout { display: grid; grid-template-columns: 1fr .75fr; gap: clamp(50px, 10vw, 150px); align-items: center; }

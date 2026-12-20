@@ -83,3 +83,13 @@ Run the statements in `supabase/audits/production-security.sql` separately in th
 8. One publication RPC row with both association checks true. This confirms definition markers, not an executed rollback test. A missing function causes the query to fail and needs investigation.
 
 These SQL results remain a manual verification step; the successful REST publication does not prove installed function text or client-role privileges. Do not enable integrations until the production audit is reviewed.
+
+## Live production smoke verification
+
+The public deployment at https://token-wise-six.vercel.app/ returned 200 for the landing page and calculator. HTTP redirected to HTTPS with 308. CSP, HSTS, frame, MIME-sniffing, referrer and permissions headers were present. The report canonical and social image URLs used the production HTTPS origin.
+
+One explicitly published synthetic report remains at https://token-wise-six.vercel.app/reports/3378f9c8-6297-45c3-a117-b74c49f074ed. A fresh Chrome profile loaded it without authentication. Its values matched the calculator and local deterministic engine. Its PNG preview returned 200 at 1200 × 630 with public max-age 3600. The report can be reviewed for cleanup by its exact ID. No cleanup or database changes were performed.
+
+The live intake endpoint returned 404 DISABLED. Resend activation was not independently checked because submitting a lead or sending email was outside the smoke test. No environment variables or migrations were changed.
+
+The mobile Lighthouse audit met the requested targets with performance 100, accessibility 95 and best practices 100. Review the flagged low-contrast small terracotta labels and the hero scroll link's accessible name. No application fixes were made during this verification.
