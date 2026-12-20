@@ -98,3 +98,9 @@ Vitest previously discovered copied tests inside temporary `.next` fixture works
 
 An earlier run passed report assertions but two cleanup requests timed out. A read-only count found two recent rows matching the synthetic fixture. That run did not record their exact keys, so they were left untouched for manual review. The subsequent run passed with successful cleanup. No budget records or main-project records were modified.
 
+## Step 9.1 social previews
+
+The full suite passed 111 tests. Preview tests cover historical figures, formatting, dimensions, metadata privacy, trusted origins, and non-cacheable errors. `node scripts/verify-og-preview.mjs` passed against a temporary local Next.js fixture, checking PNG dimensions, zero and large values, error responses and rendered social metadata. No live providers or database were used.
+
+Lint, typecheck and `git diff --check` passed. The default Turbopack build failed on sandbox loopback permissions and Google Fonts access. The Webpack production build passed with the required local connections and font access. The generated synthetic preview was inspected visually. External social platforms were not tested.
+
