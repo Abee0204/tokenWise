@@ -14,6 +14,7 @@ const contactSchema = z.object({
   role: z.string().trim().max(120, "Use at most 120 characters."),
   spendBand: z.union([z.enum(SPEND_BANDS), z.literal("")]),
   consent: z.boolean().refine(Boolean, "Confirm your request before continuing."),
+  publishReport: z.boolean(),
 });
 type Contact = z.infer<typeof contactSchema>;
 const bandLabels = {
@@ -45,7 +46,7 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
   const submission = useRef<{ fingerprint: string; id: string } | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Contact>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { email: "", company: "", role: "", spendBand: "", consent: false },
+    defaultValues: { email: "", company: "", role: "", spendBand: "", consent: false, publishReport: false },
   });
 
   async function submit(values: Contact) {
@@ -56,6 +57,7 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
       const payload = {
         email: values.email, company: values.company || undefined, role: values.role || undefined,
         spendBand: values.spendBand || undefined, consent: true, intent, workloads,
+        publishReport: intent === "save-report" && values.publishReport,
       };
       const fingerprint = JSON.stringify(payload);
       if (!submission.current || submission.current.fingerprint !== fingerprint) {
@@ -72,7 +74,12 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
         setStatus("saved");
         return;
       }
-      setMessage(response.status === 429
+      const failure = await response.json().catch(() => null) as { error?: { code?: string } } | null;
+      setMessage(failure?.error?.code === "PUBLICATION_UNAVAILABLE"
+        ? "The shareable report could not be published. Your contact may already be saved. Retry or uncheck the report link option."
+        : failure?.error?.code === "PUBLICATION_RATE_LIMITED"
+          ? "The report publication limit was reached. Retry later or uncheck the report link option."
+          : response.status === 429
         ? "Too many requests. Please try again after the rate limit resets."
         : response.status === 400 ? "The request could not be validated. Recalculate and check your details."
           : "Your request could not be saved. Please try again later.");
@@ -113,6 +120,13 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
           aria-describedby={errors.consent ? "lead-consent-error" : undefined} {...register("consent")} />
         <span>{actions[intent].consent}</span>
       </label>
+      {intent === "save-report" && <div>
+        <label className="lead-consent">
+          <input type="checkbox" aria-describedby="lead-publication-help" {...register("publishReport")} />
+          <span>Include a shareable report link in my email.</span>
+        </label>
+        <p id="lead-publication-help" className="lead-privacy">Anyone with this link can view your optimization report. Your email address and company details will not be included.</p>
+      </div>}
       {errors.consent && <span id="lead-consent-error" className="lead-error">{errors.consent.message}</span>}
       <button type="submit" className="report-print-button" disabled={isSubmitting}>
         {isSubmitting ? "Saving request…" : actions[intent].button}

@@ -75,7 +75,7 @@ const sendWithResend: Send = async (config, email) => {
 export function createReportDelivery(
   storage: EmailStore = emailDeliveryStore, send: Send = sendWithResend, env: Environment = process.env,
 ) {
-  return async (id: string, recipient: string, snapshot: unknown): Promise<ReportEmailStatus> => {
+  return async (id: string, recipient: string, snapshot: unknown, reportUrl?: string): Promise<ReportEmailStatus> => {
     const config = emailConfiguration(env);
     if (config.kind !== "ready") {
       try {
@@ -85,7 +85,7 @@ export function createReportDelivery(
       } catch { return "pending"; }
     }
     let message;
-    try { message = renderReportEmail(snapshot); } catch { return "failed"; }
+    try { message = renderReportEmail(snapshot, reportUrl); } catch { return "failed"; }
     try {
       if (!await storage.claim(id)) {
         const status = await storage.status(id);

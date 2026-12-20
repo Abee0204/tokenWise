@@ -26,6 +26,7 @@ type LeadRow = {
   email_delivery_status: "not_requested" | "awaiting_integration" | "pending" | "sending" | "accepted" | "sent" | "failed" | "uncertain";
   resend_message_id: string | null; email_attempted_at: string | null;
   report_snapshot: Json | null;
+  publication_consent: boolean;
 };
 type RateLimitRow = {
   scope: "gemini_intake" | "lead_capture" | "report_creation"; ip_hash: string; window_start: string;
@@ -63,6 +64,10 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      publish_lead_report: {
+        Args: { p_lead_id: string; p_workloads: Json; p_snapshot: Json; p_allow_create: boolean };
+        Returns: string;
+      };
       reserve_llm_budget: {
         Args: { p_max_microusd: number; p_limit_microusd: number };
         Returns: { status: string; reservation_id: string | null; remaining_microusd: number; reset_at: string }[];

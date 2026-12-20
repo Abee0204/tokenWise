@@ -329,3 +329,35 @@ from pg_policies where schemaname = 'public' and tablename = 'reports';
 Step 8.2 renders the existing versioned public snapshot through the server-only retrieval utility. It does not query current model prices or change the database schema. Invalid IDs, missing rows and unsupported or malformed snapshots return the report-unavailable page. Database errors use a separate retryable error boundary. The page remains unlisted and requests no indexing. The public link grants access to its contents.
 
 The standalone view includes browser printing, a copy-link control and a calculator link. Metadata is generic and contains no workload details or report identifiers. No social image endpoint is configured.
+
+### Step 9.2 email publication consent
+
+Apply `supabase/migrations/20261219000500_email_publication_consent.sql` to each intended project before deploying Step 9.2. In the Supabase SQL Editor, open the migration file, run its contents once as the database administrator, and verify that `leads.publication_consent` and `public.publish_lead_report(uuid,jsonb,jsonb,boolean)` exist. Alternatively, after confirming the CLI is linked to the intended project and migration history is current, run `supabase db push`. Do not run both approaches for the same migration.
+
+The service-role-only, security-invoker function locks the lead, checks consent and the private snapshot's inputs, totals and pricing version, and atomically creates and associates an immutable public snapshot. Existing associations are reused only when the stored snapshots match. The application consumes the report-creation rate limit before allowing creation. RLS and existing table grants remain unchanged. No remote migration was applied during implementation.
+
+Configure `TOKENWISE_PUBLIC_URL` with the trusted HTTPS application origin. Development also permits loopback HTTP. Missing or invalid configuration blocks opt-in publication; standalone email requests remain available.
+
+### Step 9.2 isolated verification
+
+The isolated test project passed schema availability, consented and standalone publication behavior, concurrent duplicate protection, financial consistency, privacy, immutable updates, mismatched associations, report rate limits and rejected report insertion. Email delivery was mocked. No budget records or main-project records were touched. The final run's exact synthetic identifiers were checked read-only after cleanup and none remained.
+
+An earlier run stopped during the report-limit scenario and was cleaned up. The final run passed. The post-insert association failure was not induced because the verifier has no direct SQL session or safe test trigger. Verify client-role privileges in the SQL Editor with the read-only queries below.
+
+```sql
+select n.nspname, p.proname, pg_get_function_identity_arguments(p.oid) as arguments,
+       p.prosecdef as security_definer,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
+       has_function_privilege('service_role', p.oid, 'EXECUTE') as service_execute
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'publish_lead_report';
+
+select a.privilege_type as public_privilege
+from pg_proc p
+cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+where p.oid = 'public.publish_lead_report(uuid,jsonb,jsonb,boolean)'::regprocedure
+  and a.grantee = 0;
+```
+
+Expect one function with `security_definer=false`, both client execution flags false and the service flag true. The second query should return no rows.

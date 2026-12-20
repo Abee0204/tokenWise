@@ -6,13 +6,15 @@ import type { Json } from "../../supabase/database.types";
 import { optimizeWorkloads, CostEngineError } from "../engine";
 import { leadIntentForSavings, leadRequestSchema, type LeadRequest } from "./schema";
 import { createReportDelivery, type ReportEmailStatus } from "../email/delivery";
+import { canonicalAppOrigin } from "../reports/metadata";
+import { publishForLead } from "../reports/lead-publication";
 
 const MAX_BODY_BYTES = 32_768;
 type LeadRecord = {
   id: string; email: string; company: string | null; role: string | null;
   monthly_ai_spend_band: NonNullable<LeadRequest["spendBand"]> | null;
   intent: LeadRequest["intent"]; email_delivery_status: "not_requested" | "pending";
-  report_snapshot: Json | null;
+  report_snapshot: Json | null; publication_consent: boolean;
 };
 
 async function saveLead(lead: LeadRecord): Promise<"saved" | "conflict"> {
@@ -23,7 +25,7 @@ async function saveLead(lead: LeadRecord): Promise<"saved" | "conflict"> {
   if (error.code !== "23505") throw new Error("Unavailable");
   // The random submission UUID makes retries idempotent. Never overwrite a lead.
   const existing = await client.from("leads")
-    .select("email,company,role,monthly_ai_spend_band,intent,email_delivery_status,report_snapshot")
+    .select("email,company,role,monthly_ai_spend_band,intent,email_delivery_status,report_snapshot,publication_consent")
     .eq("id", lead.id).abortSignal(AbortSignal.timeout(5000)).single();
   if (existing.error || !existing.data) throw new Error("Unavailable");
   const { id: _id, email_delivery_status: _status, ...expected } = lead;
@@ -63,6 +65,8 @@ export function createLeadHandler(
   limit: typeof consumeRateLimit = consumeRateLimit,
   persist: typeof saveLead = saveLead,
   deliver: ReturnType<typeof createReportDelivery> = createReportDelivery(),
+  publish: typeof publishForLead = publishForLead,
+  environment: Record<string, string | undefined> = process.env,
 ) {
   return async function POST(request: Request) {
     try {
@@ -82,6 +86,9 @@ export function createLeadHandler(
       if (!decision) return reply(503, "UNAVAILABLE");
       if (!decision.allowed) return reply(429, "RATE_LIMITED", decision.retryAfterSeconds);
       const data = parsed.data;
+      const appOrigin = data.publishReport
+        ? canonicalAppOrigin(environment.TOKENWISE_PUBLIC_URL, environment.NODE_ENV === "development") : null;
+      if (data.publishReport && !appOrigin) return reply(503, "PUBLICATION_UNAVAILABLE");
       let result;
       try { result = optimizeWorkloads(data.workloads); } catch (error) {
         if (error instanceof CostEngineError) return reply(400, "INVALID_WORKLOADS");
@@ -95,12 +102,19 @@ export function createLeadHandler(
         id: data.submissionId, email: data.email, company: data.company ?? null, role: data.role ?? null,
         monthly_ai_spend_band: data.spendBand ?? null, intent: data.intent,
         email_delivery_status: data.intent === "save-report" ? "pending" : "not_requested",
-        report_snapshot: snapshot,
+        report_snapshot: snapshot, publication_consent: data.publishReport,
       });
       if (outcome === "conflict") return reply(409, "SUBMISSION_CONFLICT");
       if (data.intent !== "save-report") return reply(200);
+      let reportUrl: string | undefined;
+      if (data.publishReport && appOrigin) {
+        const publication = await publish(request, data.submissionId, result, appOrigin);
+        if (publication.kind === "limited") return reply(429, "PUBLICATION_RATE_LIMITED", publication.retryAfter);
+        if (publication.kind !== "published") return reply(503, "PUBLICATION_UNAVAILABLE");
+        reportUrl = publication.url;
+      }
       let emailStatus: ReportEmailStatus;
-      try { emailStatus = await deliver(data.submissionId, data.email, snapshot); } catch { emailStatus = "uncertain"; }
+      try { emailStatus = await deliver(data.submissionId, data.email, snapshot, reportUrl); } catch { emailStatus = "uncertain"; }
       return reply(200, undefined, undefined, emailStatus);
     } catch {
       return reply(503, "UNAVAILABLE");

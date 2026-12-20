@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { canonicalAppOrigin, publicReportUrl } from "../reports/metadata";
 
 const money = z.number().finite().nonnegative();
 const shortText = z.string().max(4000);
@@ -36,7 +37,19 @@ const methodNames: Record<string, string> = {
   "committed-capacity": "Committed capacity",
 };
 
-export function renderReportEmail(snapshot: unknown) {
+function checkedReportUrl(value: string | undefined) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    const origin = canonicalAppOrigin(url.origin, process.env.NODE_ENV === "development");
+    const id = /^\/reports\/([^/]+)$/.exec(url.pathname)?.[1];
+    if (!id || !origin || publicReportUrl(id, origin) !== value) throw new Error("Invalid report URL");
+    return value;
+  } catch { throw new Error("Invalid report URL"); }
+}
+
+export function renderReportEmail(snapshot: unknown, reportUrl?: string) {
+  const link = checkedReportUrl(reportUrl);
   const { result } = snapshotSchema.parse(snapshot);
   const t = result.totals;
   const figures = [
@@ -58,6 +71,7 @@ export function renderReportEmail(snapshot: unknown) {
   const disclaimer = "Savings are estimates based on published prices and quality heuristics. Actual bills and model performance may differ.";
   const text = [
     "TokenWise | AI cost analysis", "", ...figures.map(([label, value]) => `${label}: ${value}`),
+    ...(link ? ["", "View full optimization report: " + link, "Anyone with the link can view this report."] : []),
     "", "Workload recommendations", ...workloads.flatMap((lines) => [...lines, ""]),
     disclaimer, `Pricing checked: ${result.pricingCheckedOn}`, ...result.warnings,
   ].join("\n");
@@ -67,6 +81,7 @@ export function renderReportEmail(snapshot: unknown) {
 <p style="color:#A4A16A;font-size:14px;margin:0">TOKENWISE</p>
 <h1 style="font-family:Georgia,serif;font-size:30px;color:#E8D4B9">Your AI cost analysis</h1>
 ${figures.map(([label, value]) => `<p style="margin:8px 0">${escapeHtml(label)} <strong style="font-family:Consolas,monospace">${escapeHtml(value)}</strong></p>`).join("")}
+${link ? `<p style="margin:20px 0 6px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#A4A16A;color:#2C2018;padding:12px 18px;font-weight:bold;text-decoration:none">View full optimization report</a></p><p style="color:#BBA78F">Anyone with the link can view this report.</p>` : ""}
 <h2 style="font-family:Georgia,serif">Workload recommendations</h2>
 ${workloads.map((lines) => `<p style="border-top:1px solid #78604A;padding-top:12px">${lines.map(escapeHtml).join("<br>")}</p>`).join("")}
 <h2 style="font-family:Georgia,serif">Limitations</h2>

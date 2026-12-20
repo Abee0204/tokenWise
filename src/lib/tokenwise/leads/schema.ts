@@ -31,6 +31,9 @@ export const leadRequestSchema = z.strictObject({
   spendBand: z.enum(SPEND_BANDS).optional(),
   intent: z.enum(LEAD_INTENTS),
   consent: z.literal(true),
+  publishReport: z.boolean().default(false),
   workloads,
+}).refine((value) => !value.publishReport || value.intent === "save-report", {
+  message: "Publication is only available for report requests.", path: ["publishReport"],
 });
 export type LeadRequest = z.infer<typeof leadRequestSchema>;

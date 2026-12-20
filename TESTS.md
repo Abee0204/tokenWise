@@ -104,3 +104,17 @@ The full suite passed 111 tests. Preview tests cover historical figures, formatt
 
 Lint, typecheck and `git diff --check` passed. The default Turbopack build failed on sandbox loopback permissions and Google Fonts access. The Webpack production build passed with the required local connections and font access. The generated synthetic preview was inspected visually. External social platforms were not tested.
 
+## Step 9.2 consented report emails
+
+The suite passed 121 tests, including mocked publication, consent, URL validation, snapshot consistency, failure handling and delivery claims. The local Chrome fixture passed at 1440, 1024, 768, 390 and 375px and checked that publication consent starts unchecked and is submitted only after selection. Gemini and Resend were mocked or disabled.
+
+The initial implementation used mocked database behavior. Subsequent isolated database verification is recorded below.
+
+### Step 9.2 isolated database verification
+
+The migration was verified against the separate test project using `supabase/tests/verify-consented-email-remote.mjs`. The final run passed schema availability, standalone email without publication, consented publication, concurrent duplicate claims, snapshot and link consistency, privacy, immutability, mismatched association rejection, report rate limiting and rejected report insertion. Resend was mocked; no Gemini or email provider requests were made.
+
+An earlier run stopped during the report-limit scenario without capturing the precise cause. Read-only checks confirmed zero remaining records for its recorded IDs. The final run passed, and read-only counts for its exact lead, report and rate-bucket identifiers were all zero. The ignored `.verification/` manifest records those identifiers.
+
+An association-update failure after insertion was not induced. Client-role execution privileges require the read-only SQL checks in SUPABASE.md. Database rollback on a rejected insert was verified; rollback after a failed lead update remains untested.
+

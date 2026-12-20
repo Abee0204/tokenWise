@@ -25,11 +25,18 @@ export function canonicalAppOrigin(value: string | undefined, development = fals
   if (!value?.trim()) return null;
   try {
     const url = new URL(value.trim());
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    const loopback = url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
+      url.hostname.startsWith("127.") || ["[::1]", "0.0.0.0"].includes(url.hostname);
+    if (loopback && !development) return null;
     if ((url.protocol !== "https:" && !(development && loopback && url.protocol === "http:")) ||
       url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
     return url.origin;
   } catch { return null; }
+}
+
+export function publicReportUrl(id: string, origin: string | null): string | null {
+  const trusted = canonicalAppOrigin(origin ?? undefined, process.env.NODE_ENV === "development");
+  return trusted && trusted === origin && z.uuid().safeParse(id).success ? `${trusted}/reports/${id}` : null;
 }
 
 export function reportPreviewUrl(id: string, origin: string | null): string | null {

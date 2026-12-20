@@ -217,6 +217,8 @@ if (process.argv.includes("--fixture-server")) {
     await waitFor(first, "!!document.querySelector('.share-report button') && !document.querySelector('.results-stale-notice')");
     await layouts(first);
     const figures = await first.evaluate("Array.from(document.querySelectorAll('.financial-overview dd')).slice(0,4).map(e=>e.textContent)");
+    check(await first.evaluate("document.querySelector('[name=publishReport]')?.checked === false"), "Publication consent was preselected");
+    check(await first.evaluate("document.querySelector('[name=publishReport]')?.getAttribute('aria-describedby') === 'lead-publication-help'"), "Publication disclosure missing");
     await first.evaluate("document.querySelector('.lead-form').requestSubmit()");
     await waitFor(first, "!!document.querySelector('#lead-email-error')");
     check(await first.evaluate("window.__qaRequests.filter(r=>r.url==='/api/leads').length === 0"), "Lead sent without consent");
@@ -225,6 +227,7 @@ if (process.argv.includes("--fixture-server")) {
         el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); };
       set(document.querySelector('.lead-form input[type=email]'),'qa@example.com');
       document.querySelector('.lead-form input[type=checkbox]').click();
+      document.querySelector('[name=publishReport]').click();
     })()`);
     await first.evaluate("window.__qaFailure='/api/leads'; document.querySelector('.lead-form').requestSubmit()");
     await waitFor(first, "document.body.innerText.includes('Your request could not be saved')");
@@ -232,6 +235,7 @@ if (process.argv.includes("--fixture-server")) {
     await first.evaluate("document.querySelector('.lead-form').requestSubmit()");
     await waitFor(first, "!!document.querySelector('.lead-feedback')");
     check(await first.evaluate("document.body.innerText.includes('accepted for sending')"), "Email status misleading");
+    check(await first.evaluate("window.__qaRequests.filter(r=>r.url==='/api/leads').every(r=>r.body.publishReport === true)"), "Publication consent was not sent");
     await first.evaluate("document.querySelector('.share-report button').click()");
     await waitFor(first, "document.querySelector('.share-report button')?.textContent === 'Publish report'");
     await first.evaluate("document.querySelector('.share-report button').click()");

@@ -40,6 +40,12 @@ Production requires a verified sending domain and a sender on that domain. The t
 
 ## Public report links
 
-Report email consent currently covers the standalone email only. The email flow does not publish a report or include a public link. Publishing makes the snapshot accessible to anyone with the link, so email consent alone is insufficient.
+Email consent covers the standalone summary. A separate, initially unchecked option requests publication and a link in the email. Anyone with that link can view the allowlisted snapshot. Contact details remain private. Consultation and price-drop requests cannot opt into publication through the API.
 
-To add links safely, introduce a separate, optional publication consent explaining link access. After consent, create an allowlisted snapshot through the existing rate-limited, idempotent publication path, associate the resulting ID privately with the submission, and use a configured, validated canonical application origin to build the URL. Never derive an email URL from an untrusted request host. Persist the association before claiming email delivery, reuse it on retries, and keep the standalone email available if publication fails. Test consent refusal, duplicate submissions, URL validation and publication failure before enabling the feature. No report links are sent by the current email integration.
+With consent, the server recalculates the workload and uses the report creation rate limit before the first publication. A database transaction locks the lead, checks snapshot equivalence and creates or reuses only its associated report. The link uses the validated `TOKENWISE_PUBLIC_URL` origin. The HTML includes a report button and the plain-text version includes the full URL. Without consent the existing standalone summary is sent.
+
+Publication failures stop the email attempt and can be retried with the same submission details. A published report remains available if email fails. The existing delivery claim prevents another send after an uncertain or completed attempt. Changing consent or other details requires a new submission ID. Review uncertain outcomes in Resend before any manual recovery.
+
+Apply the new publication-consent migration before deploying this code. Sending remains controlled by `RESEND_ENABLED`; keep it false until separately approved. No live email was sent for Step 9.2.
+
+The isolated Step 9.2 verification exercised the real lead, publication and delivery-claim database paths with a mocked Resend acceptance. Concurrent submissions produced one mocked send and one stored association. Both email formats contained the configured trusted origin and the same stored financial figures. No live email was sent.
