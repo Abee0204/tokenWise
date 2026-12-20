@@ -151,3 +151,72 @@
 - Implement GitHub Actions CI.
 - Perform production smoke testing and Lighthouse audits.
 - Continue mandatory assignment documentation and customer conversations.
+
+## Day 6 — 2026-12-20
+
+**Hours worked:** Approximately 5–6 hours, excluding breaks.
+
+**Shipped today:**
+
+- Implemented dynamic 1200 × 630 Open Graph report images and Twitter/X metadata.
+- Integrated optional public report publication into transactional report emails, with explicit consent and private lead associations.
+- Hardened production security, environment gates, canonical origin validation, security headers and database association safeguards.
+- Fixed a Zod compatibility issue with the production Content Security Policy.
+- Added a custom TokenWise favicon, browser metadata and branding.
+- Removed the Next.js development indicator.
+- Deployed TokenWise to Vercel at [https://token-wise-six.vercel.app/](https://token-wise-six.vercel.app/).
+- Configured production environment variables.
+- Completed production smoke testing covering calculator functionality, financial reconciliation, persistence, public reports, OG previews, responsive layouts and security.
+- Improved terracotta text contrast to 6.48:1 and 5.65:1 and corrected the hero link's accessible name.
+- Added GitHub Actions CI for automated lint, typecheck and tests. The workflow commit was pushed at 23:45 IST.
+- Maintained 126 passing automated tests.
+
+**Learned:**
+
+- How dynamic Open Graph images and social metadata work.
+- How to safely associate public reports with private customer records.
+- How production environment variables and deployment security gates interact.
+- How CSP restrictions can affect browser-side validation libraries.
+- How Lighthouse identifies accessibility issues and how WCAG contrast ratios guide color choices.
+- How to configure automated CI and perform production smoke testing.
+- How to use AI coding assistance for implementation, debugging and verification while reviewing changes and maintaining ownership of engineering decisions.
+
+**Stuck on:**
+
+- Production transactional email delivery remains blocked by sender-domain verification.
+- Turbopack builds encountered sandbox permission and font-related errors, although Webpack production builds passed.
+- The forced database rollback scenario has not been directly verified.
+- Production Gemini activation and final verification remain outstanding.
+
+**Tomorrow:**
+
+- Complete production Gemini activation and verification.
+- Resolve transactional email delivery.
+- Complete all mandatory assignment documentation.
+- Conduct and document three genuine customer conversations.
+- Prepare README screenshots and record the demo video.
+- Audit repository history for secrets before making the repository public.
+- Verify the final deployment and CI status.
+- Complete the assignment submission.
+
+## Post-midnight continuation — 2026-12-21
+
+**Hours worked:** No additional hours recorded.
+
+**Shipped today:**
+
+- Recorded final mobile Lighthouse scores for the landing page: performance 100, accessibility 100, best practices 100.
+- Recorded calculator scores of 99, 100 and 100 respectively. The deployed landing page passed the contrast and accessible-name checks.
+- Remote CI was reported successful after the workflow push. The exact run timestamp was not independently available.
+
+**Learned:**
+
+- The intake security gate can return DISABLED before contacting Gemini, even when both activation flags are set.
+
+**Stuck on:**
+
+- One authorized production intake submission returned HTTP 404 DISABLED in 455 ms. The security gate rejected it before Gemini was called. The exact failing configuration remains unconfirmed, no provider spending was verified, and no retry was made.
+
+**Tomorrow:**
+
+- Review the deployed production configuration and revision before any further authorized Gemini verification.
