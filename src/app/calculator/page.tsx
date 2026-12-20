@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { CalculatorForm } from "./calculator-form";
 
 export const metadata: Metadata = {
-  title: "Workload calculator | TokenWise",
+  title: "Workload calculator",
   description: "Compare deterministic LLM workload cost estimates using published prices and documented assumptions.",
 };
 

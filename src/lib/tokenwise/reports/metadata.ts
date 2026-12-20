@@ -4,7 +4,7 @@ import type { PublicReport } from "./snapshot";
 import { formatPreviewMoney, formatPreviewPercent, PREVIEW_ALT, PREVIEW_HEIGHT, PREVIEW_WIDTH } from "./preview-format";
 
 export const publicReportMetadata: Metadata = {
-  title: "Shared AI cost analysis | TokenWise",
+  title: { absolute: "Shared AI cost analysis | TokenWise" },
   description: "An unlisted TokenWise cost analysis with estimated savings, workload recommendations and pricing assumptions.",
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
   referrer: "no-referrer",
@@ -52,7 +52,7 @@ export function makePublicReportMetadata(report: PublicReport, origin: string | 
     : `Estimated ${formatPreviewMoney(annualSavings)} annual savings and ${formatPreviewPercent(savingsPercent)} cost reduction in this TokenWise snapshot.`;
   const image = reportPreviewUrl(report.id, origin);
   return {
-    ...publicReportMetadata, title, description,
+    ...publicReportMetadata, title: { absolute: title }, description,
     ...(image && origin ? { alternates: { canonical: `${origin}/reports/${report.id}` } } : {}),
     openGraph: {
       type: "website", title, description,

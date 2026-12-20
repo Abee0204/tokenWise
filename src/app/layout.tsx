@@ -25,9 +25,18 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TokenWise — Clarity in the cost of AI",
+  title: { default: "TokenWise — AI Cost Optimizer", template: "%s | TokenWise" },
   description:
-    "Understand LLM spending, compare published model pricing, and prepare workloads for thoughtful cost analysis with TokenWise.",
+    "Estimate LLM costs, compare model pricing and explore workload optimization opportunities with TokenWise.",
+  openGraph: {
+    type: "website", title: "TokenWise — AI Cost Optimizer",
+    description: "Estimate LLM costs and explore workload optimization opportunities with TokenWise.",
+    siteName: "TokenWise",
+  },
+  twitter: {
+    card: "summary", title: "TokenWise — AI Cost Optimizer",
+    description: "Estimate LLM costs and explore workload optimization opportunities with TokenWise.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

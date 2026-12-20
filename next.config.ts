@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  devIndicators: false,
   async headers() {
     const development = process.env.NODE_ENV === "development";
     const policy = [
