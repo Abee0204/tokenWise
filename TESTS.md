@@ -1,4 +1,16 @@
-# Deterministic engine tests
+# Test verification
+
+## Step 11.1 local verification — 2026-12-21
+
+`npm test` passed 137 tests in 18 files, including a new regression check that retired Together model IDs cannot be selected for new calculations. Lint passed with one existing unused-variable warning in the local verification script. Typecheck and `git diff --check` passed. Turbopack hit sandbox loopback permission and Google Fonts fetch errors. The Webpack production build passed. No live provider or database requests were made.
+
+## Final local verification — 2026-12-21, before Step 11.1
+
+`npm test` passed 136 tests across 18 files. The suite covers deterministic cost reconciliation, quality screening, extraction validation, budget and rate-limit boundaries, lead consent, email claims, report privacy and previews, and interrupted submissions. External providers and database calls in the default suite are mocked.
+
+GitHub Actions runs lint, Next.js type generation, typecheck and tests on pushes to main, pull requests targeting main and manual dispatch. It uses Node 24, `npm ci`, lockfile caching, read-only contents permission and a 15-minute timeout. Superseded runs for the same ref are cancelled. The workflow requires no service credentials. Remote database verification scripts and live provider calls are intentionally excluded. Inspect failed steps in the repository's Actions tab. The workflow is defined in [ci.yml](.github/workflows/ci.yml).
+
+Production observations and isolated database checks are recorded below. They are separate from the default suite. The Step 10.7 corrections have local regression coverage and have not been retested with a live email. The cause of the earlier response interruption and Brevo tracking-link 404 remains unconfirmed. Real UTC midnight rollover and the forced post-insert association rollback remain unverified.
 
 ## Brevo transactional email
 

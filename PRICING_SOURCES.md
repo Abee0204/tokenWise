@@ -14,7 +14,7 @@ Prices are the catalog's listed API rates. They are reference estimates, not quo
 - [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [context caching](https://ai.google.dev/gemini-api/docs/caching): paid-tier rates and batch rates differ from free tier. Gemini 4 uses implicit caching only and documents a 4,096-token minimum. The reviewed official material did not establish that cache and batch treatments combine on the same traffic, so the engine does not stack them. The pricing page announces a change effective 2027-01-12; the current catalog is checked before that date, so its existing prices are used for this snapshot. Cache storage and service tier may affect actual billing.
 - [Mistral model pricing](https://docs.mistral.ai/inference/pricing?currency=usd), [prompt caching](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) and [batch processing](https://docs.mistral.ai/inference/batch-processing): cache reads use the model-specific price or documented 10% rule; batch is 50% off for the documented Batch API. Regional inference is a 10% premium. Documentation does not clearly establish combining the cache-read and batch treatments for all entries; TokenWise does not stack them.
 - [DeepSeek model pricing](https://api-docs.deepseek.com/quick_start/pricing/) and [provider change log](https://api-docs.deepseek.com/updates/): `deepseek-flash` and `deepseek-v4-pro` are distinct API models. Peak prices are $0.30/$1.20/$0.006 cached input for Flash and $1.32/$3.96/$0.044 cached input for Pro; the engine uses these peak rates. Off-peak rates are half. Batch pricing is not published for the selected first-party models, so batching is unavailable. Cache-hit timing/minimum assumptions are not sufficiently specified for the form, so engine cache estimates are unavailable for DeepSeek.
-- [Together AI model pricing](https://www.together.ai/pricing), [Qwen4 Max model page](https://www.together.ai/models/qwen4-max), and [Batch Inference](https://www.together.ai/batch-inference): batch discounts apply to selected model IDs; eligibility for the catalog's selected entries is unverified, so batching is unavailable. A discrepancy recorded during an earlier catalog check is resolved at this recheck: both current pages list Qwen4 Max at $1.50 input, $4.50 output and $0.075 cached input per million. Automatic best-effort cache behavior is not modeled without a verified minimum/hit policy.
+- [Together AI model pricing](https://www.together.ai/pricing) and [Batch Inference](https://www.together.ai/batch-inference): batch discounts apply to selected model IDs; eligibility for the catalog's selected entries is unverified, so batching is unavailable. The December 21 [deprecation check](https://docs.together.ai/docs/deprecations) removed two retired models from the active catalog. Automatic best-effort cache behavior is not modeled without a verified minimum/hit policy.
 
 ## Engine pricing rules
 
@@ -34,8 +34,43 @@ Prices are the catalog's listed API rates. They are reference estimates, not quo
 - Standard-price long-prompt tiers are not modeled: OpenAI prompts above 272,000 input tokens and Claude Haiku 5.5 prompts above 100,000 input tokens are rejected for the selected model and excluded as alternatives. Average inputs below these thresholds cannot reveal the proportion of requests above a threshold.
 - DeepSeek peak rates overstate costs for requests made off peak; the form does not request a schedule.
 - The form has only average input/output token counts, not request-length distributions, service tier, region, modality, tool-token, image, grounding, or provider-plan inputs. Long-prompt outlier charges and non-token charges are excluded from estimates; a selected model is rejected only when the entered average already exceeds its known standard-rate threshold.
-- Together AI's model-specific batch eligibility remains unverified for the selected models. Qwen4 Max pricing agrees across its current official pages at this recheck; the historical mismatch is resolved.
+- Together AI model-specific batch eligibility remains unverified. Qwen4 Max and Qwen3.8 Flash were removed from the active catalog after the December 18 serverless retirement.
 - Commitment assumptions are illustrative only. Actual contract terms and utilization are not modeled.
+
+## Source recheck — 2026-12-21
+
+The catalog still records December 17 as its version date. This recheck compares the listed standard text rates, cache rates and batch rates against the linked official pages. Values below are USD per million tokens. A match on a price page does not establish model access or a particular account's invoice.
+
+| Catalog model | Input / output | Cache read; writes when listed | Batch input / output | Recheck |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 8 / 40 | 0.4; 10, 20 | 4 / 20 | OpenAI short-context rates match |
+| GPT-6.1 Terra | 1 / 5 | 0.05; 1.25, 2.5 | 0.5 / 2.5 | OpenAI short-context rates match |
+| GPT-6 Luna | 0.1 / 0.5 | 0.01; 0.125, 0.25 | 0.05 / 0.25 | OpenAI short-context rates match |
+| Claude Fable 5.2 | 8 / 40 | 0.2; 10, 16 | 4 / 20 | Anthropic base and batch match |
+| Claude Opus 5.5 | 4 / 20 | 0.2; 5, 8 | 2 / 10 | Anthropic base and batch match |
+| Claude Sonnet 5.5 | 2 / 10 | 0.1; 2.5, 4 | 1 / 5 | Anthropic base and batch match |
+| Claude Haiku 5.5 | 0.1 / 0.5 | 0.01; 0.125, 0.2 | 0.05 / 0.25 | Matches up to 100k input tokens |
+| Gemini 4 Carbon | 4 / 20 | 0.2 | 2 / 10 | Google paid tier matches |
+| Gemini 4 Neon | 3 / 15 | 0.15 | 1.5 / 7.5 | Google paid tier matches |
+| Gemini 4 Hydrogen | 1.5 / 7.5 | 0.075 | 0.75 / 3.75 | Google paid tier matches |
+| Mistral Large 4 | 0.7 / 2.1 | 0.07 | 0.35 / 1.05 | Standard and cache listed; batch follows documented 50% discount |
+| Mistral Small 4 | 0.15 / 0.6 | 0.015 | 0.075 / 0.3 | Standard matches; cache uses documented 10% default, batch 50% |
+| Ministral 3 (3B) | 0.1 / 0.1 | 0.01 | 0.05 / 0.05 | Standard matches; cache uses documented 10% default, batch 50% |
+| DeepSeek V4 Pro | 1.32 / 3.96 | 0.044 | — | Peak rates match |
+| DeepSeek V4.1 Flash | 0.3 / 1.2 | 0.006 | — | Peak rates match |
+| Together Qwen3.5 9B | 0.17 / 0.25 | — | — | Together pricing matches |
+| Together DeepSeek V4.1 Flash 1214 | 0.24 / 0.96 | 0.0048 | — | Together pricing matches |
+
+## Together retirement check — 2026-12-21
+
+The [Together deprecation list](https://docs.together.ai/docs/deprecations) lists `Qwen/Qwen4-Max` and `Qwen/Qwen3.8-Flash` for serverless removal on December 18, 2026. Neither is listed for on-demand dedicated endpoints. Their [model pages](https://www.together.ai/models/qwen4-max) [also show](https://www.together.ai/models/qwen3-8-flash) serverless unavailability.
+
+| Removed model | Historical input / output | Historical cache read | Evidence |
+| --- | --- | --- | --- |
+| Qwen4 Max | 1.50 / 4.50 | 0.075 | [Together announcement](https://www.together.ai/blog/qwen4-max) lists these rates, streaming-only requests and thinking billed as output |
+| Qwen3.8 Flash | 0.15 / 0.47 | Unverified | [Together changelog](https://docs.together.ai/docs/changelog) records these rates; no cache rate established |
+
+These are historical prices. The models were removed from the active catalog and cannot be selected or recommended for new calculations. No replacement price was inferred. Existing published snapshots retain their original values. No live inference or billing check was performed.
 
 ## TokenWise Gemini intake budget
 

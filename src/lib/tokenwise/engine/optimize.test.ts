@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODEL_CATALOG } from "../model-catalog";
+import { getModelsForProvider, MODEL_CATALOG } from "../model-catalog";
 import type { AIModel, WorkloadInput } from "../types";
 import { calculateBaseline } from "./baseline";
 import { optimizeWorkloads } from "./optimize";
@@ -11,7 +11,7 @@ const IDS = {
   mistral: "mistral:mistral-large-4-0",
   mistralSmall: "mistral:mistral-small-4-0-26-03",
   gemini: "google-gemini:gemini-4-carbon",
-  together: "together-ai:qwen4-max",
+  together: "together-ai:qwen3-5-9b",
 } as const;
 
 function fixture(id: string, input: number, output: number, options: {
@@ -78,6 +78,13 @@ function options(catalog: readonly AIModel[], extra: Parameters<typeof optimizeW
 }
 
 describe("deterministic cost engine", () => {
+  it("excludes retired Together models from new calculations", () => {
+    const retired = ["together-ai:qwen4-max", "together-ai:qwen3-8-flash"];
+    expect(getModelsForProvider("together-ai").map((model) => model.id)).not.toEqual(expect.arrayContaining(retired));
+    for (const modelId of retired) {
+      expect(() => optimizeWorkloads([workload({ providerId: "together-ai", modelId })])).toThrow();
+    }
+  });
   it("calculates the exact baseline input and output costs", () => {
     const model = fixture(IDS.frontier, 2, 8);
     const result = calculateBaseline(workload(), model);

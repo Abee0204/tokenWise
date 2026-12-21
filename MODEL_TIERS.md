@@ -43,8 +43,6 @@ The engine applies a task-sensitive screen: flagship catalog entries are Frontie
 | Mistral — Ministral 3 (3B) | Economical | Economical | Economical | Unrated | Unrated | Unrated | Smallest family; complex task categories excluded. |
 | DeepSeek — DeepSeek V4 Pro | Capable | Capable | Capable | Unrated | Unrated | Unrated | Separate first-party API model from Flash; its provider's agent benchmark results use specific harnesses and are not directly comparable to all task types. |
 | DeepSeek — DeepSeek V4.1 Flash | Economical | Economical | Economical | Unrated | Unrated | Unrated | Fast/smallest catalog family. Provider-published evaluations are harness-specific and do not set equivalent-output thresholds. |
-| Together AI — Qwen4 Max | Frontier | Frontier | Frontier | Frontier | Frontier | Frontier | Hosted flagship family; Together publishes capability descriptions; independent comparisons may use a different serving configuration. |
-| Together AI — Qwen3.8 Flash | Capable | Capable | Capable | Unrated | Unrated | Unrated | Mid-tier family heuristic for routine tasks; independent task-level evidence is limited. |
 | Together AI — Qwen3.5 9B | Economical | Economical | Economical | Unrated | Unrated | Unrated | Smallest family; complex task categories excluded. |
 | Together AI — DeepSeek V4.1 Flash 1214 | Unrated | Unrated | Unrated | Unrated | Unrated | Unrated | No adequate quality evidence for this hosted serving configuration; upstream first-party results cannot be assumed to transfer. |
 
@@ -60,4 +58,10 @@ Routing is offered only when both the selected and alternate models independentl
 - Quality can vary by language, prompt, context length, tools, output format and safety settings.
 - A user-selected current model is retained as the baseline even when the heuristic cannot verify its requested tier. The engine never silently changes an input.
 - An “economical” or “capable” model must be evaluated by the application owner before deployment.
+
+## Eligibility in the engine
+
+Candidate screening uses `qualityTierForTask` and the workload requirement. Frontier admits only Frontier. Good enough admits Frontier and Capable. Cheapest admits any rated tier. Unrated candidates are excluded. The selected model remains the baseline even if it does not meet the screen.
+
+The rules do not measure quality on a customer's prompts. The hosted Together DeepSeek entry is unrated. Qwen4 Max and Qwen3.8 Flash were removed from the active catalog after the December 21 [deprecation check](PRICING_SOURCES.md#together-retirement-check--2026-12-21).
 
