@@ -93,3 +93,19 @@ One explicitly published synthetic report remains at https://token-wise-six.verc
 The live intake endpoint returned 404 DISABLED. Resend activation was not independently checked because submitting a lead or sending email was outside the smoke test. No environment variables or migrations were changed.
 
 The mobile Lighthouse audit met the requested targets with performance 100, accessibility 95 and best practices 100. Review the flagged low-contrast small terracotta labels and the hero scroll link's accessible name. No application fixes were made during this verification.
+
+## Production Gemini verification
+
+The public landing page and calculator returned HTTP 200. The Describe with AI interface was available and manual calculation worked. The single authorized synthetic submission returned HTTP 404 DISABLED in 455 ms. No retry was made. The deployed intake gate did not allow extraction, so provider status, structured output and review/import behavior remain unverified in production.
+
+The source requires the production activation switches, Vercel production context, a valid canonical HTTPS origin, Supabase configuration, a sufficiently long rate-limit secret and budget/model configuration. It also checks the request origin. Review those settings for the deployed production environment and deployment revision. The response alone does not identify which condition failed. Do not enable a provider or repeat a live request without separate approval.
+
+No dedicated read-only production database connection was available. Budget reservation, reconciliation, usage and the $1 limit remain unverified against the live database. The mocked safeguard tests passed. No emails, leads or reports were submitted.
+
+Mobile Lighthouse scored the landing page 100 performance, 100 accessibility and 100 best practices. The calculator scored 99, 100 and 100 respectively. The prior contrast and accessible-name findings passed in the deployed landing audit.
+
+### Production Gemini retest
+
+After the configuration review and redeployment, one authorized synthetic submission returned a reviewable workload in the production calculator. The UI success is consistent with the application’s HTTP 200 path. Direct network status and latency were unavailable. The imported workload calculated successfully only after manual confirmation. Browser warning and error logs were empty.
+
+The deployed Git revision could not be independently verified without authorized Vercel access. No authorized read-only production database connection was available, so budget reservation, reconciliation, actual usage and the intended $1 limit remain unverified. No environment settings were changed and no additional extraction was attempted. The earlier 404 DISABLED result remains recorded above.

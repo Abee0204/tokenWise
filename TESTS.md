@@ -179,3 +179,28 @@ Remote Supabase verification scripts, live Gemini and Resend checks, and browser
 To inspect a failure, open the repository's Actions tab, select CI and the relevant run, then expand the failed job and step. Reproduce with Node.js 24 using the commands above. Manual runs are available through Run workflow once the workflow exists on the default branch.
 
 A clean local copy passed npm ci, lint, type generation, typecheck and all 126 tests. The YAML parsed successfully. GitHub Actions execution has not yet been verified.
+
+## Production Gemini verification
+
+One synthetic intake submission through the deployed calculator returned HTTP 404 with DISABLED in 455 ms. No second submission was made. The browser displayed no console warnings or CSP violations, and manual calculation worked before the attempt. Two earlier invalid payload checks also returned DISABLED before validation.
+
+The deployed gate prevented extraction. No successful structured response, source indicators, editable review, import or post-review calculation could be verified live. GPT-4o is absent from the local catalog and should remain unresolved until a user selects a supported model. The mocked intake, budget, production security and rate-limit suites passed 38 tests across five files.
+
+No authorized read-only production database connection was available. Reservation creation, reconciliation, actual usage and the configured $1 limit could not be verified directly. No provider response or charge was observed.
+
+Mobile Lighthouse 13.9.1 results
+
+| Page | Performance | Accessibility | Best practices |
+| --- | --- | --- | --- |
+| Landing | 100 | 100 | 100 |
+| Calculator | 99 | 100 | 100 |
+
+The deployed landing page passed color contrast and label-content-name-mismatch. Both pages met all requested targets.
+
+### Production Gemini retest
+
+The landing page and calculator loaded in the browser. One authorized synthetic submission using the catalog's GPT-6.3 Astra produced a reviewable workload. The review showed OpenAI, GPT-6.3 Astra, 10,000 monthly requests, 1,200 input tokens, 300 output tokens, 20% repeated prefix and 30% batch eligibility as explicit. Chat was inferred with an explanation, and Good enough was explicit. No fields were unresolved in this example.
+
+The review offered append and replace. After confirming replacement of the empty draft, the calculator showed the imported values and waited for Calculate savings. The resulting estimate showed $216.00 current monthly cost, $2.95 optimized monthly cost, $213.05 monthly savings and $2,556.64 annual savings. Browser warning and error logs were empty.
+
+The successful UI response is consistent with the handler's HTTP 200 success path. Direct network status and request latency were not exposed by the browser tooling. No raw response body was captured. No authorized read-only production database connection was available to verify reservation, reconciliation, usage or the intended $1 daily limit. No retry, email, lead or public report was submitted.
