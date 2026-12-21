@@ -1,7 +1,7 @@
 # TokenWise model pricing catalog sources
 
 **Currency:** USD per 1 million tokens unless noted.
-**Catalog checked:** 2026-12-17.
+**Catalog checked:** 2026-12-17, with targeted coverage and cache review on 2026-12-21.
 **Pricing files:** `src/lib/tokenwise/model-catalog.ts`.
 **Engine:** `src/lib/tokenwise/engine/`.
 
@@ -12,7 +12,7 @@ Prices are the catalog's listed API rates. They are reference estimates, not quo
 - [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) and [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching): list, cached-input, cache-write and Batch/Flex rates are model-specific. Requests above 272,000 input tokens use long rates for input and output. Because the engine does not model this tier or request-length distribution, OpenAI workloads whose average input exceeds the threshold are rejected rather than priced at standard rates. Average-token inputs below the threshold still cannot reveal a tail of longer requests. Regional/service-tier rates are outside the form.
 - [Anthropic Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing) and [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): cache write/read tiers and model-specific minimum prompt lengths are listed. The docs state cache and batch modifiers stack. Haiku 5.5 prompts over 100,000 tokens use higher rates; this engine rejects those selected-model estimates and excludes such alternatives until the price tier is modeled. Batch is applied only to the entered eligible request share.
 - [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [context caching](https://ai.google.dev/gemini-api/docs/caching): paid-tier rates and batch rates differ from free tier. Gemini 4 uses implicit caching only and documents a 4,096-token minimum. The reviewed official material did not establish that cache and batch treatments combine on the same traffic, so the engine does not stack them. The pricing page announces a change effective 2027-01-12; the current catalog is checked before that date, so its existing prices are used for this snapshot. Cache storage and service tier may affect actual billing.
-- [Mistral model pricing](https://docs.mistral.ai/inference/pricing?currency=usd), [prompt caching](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) and [batch processing](https://docs.mistral.ai/inference/batch-processing): cache reads use the model-specific price or documented 10% rule; batch is 50% off for the documented Batch API. Regional inference is a 10% premium. Documentation does not clearly establish combining the cache-read and batch treatments for all entries; TokenWise does not stack them.
+- [Mistral model pricing](https://docs.mistral.ai/inference/pricing?currency=usd), [prompt caching](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) and [batch processing](https://docs.mistral.ai/inference/batch-processing): cache reads require a model-specific verified rate; batch is 50% off for the documented Batch API. Regional inference is a 10% premium. Documentation does not clearly establish combining the cache-read and batch treatments for all entries; TokenWise does not stack them.
 - [DeepSeek model pricing](https://api-docs.deepseek.com/quick_start/pricing/) and [provider change log](https://api-docs.deepseek.com/updates/): `deepseek-flash` and `deepseek-v4-pro` are distinct API models. Peak prices are $0.30/$1.20/$0.006 cached input for Flash and $1.32/$3.96/$0.044 cached input for Pro; the engine uses these peak rates. Off-peak rates are half. Batch pricing is not published for the selected first-party models, so batching is unavailable. Cache-hit timing/minimum assumptions are not sufficiently specified for the form, so engine cache estimates are unavailable for DeepSeek.
 - [Together AI model pricing](https://www.together.ai/pricing) and [Batch Inference](https://www.together.ai/batch-inference): batch discounts apply to selected model IDs; eligibility for the catalog's selected entries is unverified, so batching is unavailable. The December 21 [deprecation check](https://docs.together.ai/docs/deprecations) removed two retired models from the active catalog. Automatic best-effort cache behavior is not modeled without a verified minimum/hit policy.
 
@@ -39,7 +39,7 @@ Prices are the catalog's listed API rates. They are reference estimates, not quo
 
 ## Source recheck — 2026-12-21
 
-The catalog still records December 17 as its version date. This recheck compares the listed standard text rates, cache rates and batch rates against the linked official pages. Values below are USD per million tokens. A match on a price page does not establish model access or a particular account's invoice.
+Most entries retain their December 17 verification date. The targeted December 21 review updates the affected entries and adds Kimi K3.1 Pro. This recheck compares the listed standard text rates, cache rates and batch rates against the linked official pages. Values below are USD per million tokens. A match on a price page does not establish model access or a particular account's invoice.
 
 | Catalog model | Input / output | Cache read; writes when listed | Batch input / output | Recheck |
 | --- | --- | --- | --- | --- |
@@ -54,12 +54,21 @@ The catalog still records December 17 as its version date. This recheck compares
 | Gemini 4 Neon | 3 / 15 | 0.15 | 1.5 / 7.5 | Google paid tier matches |
 | Gemini 4 Hydrogen | 1.5 / 7.5 | 0.075 | 0.75 / 3.75 | Google paid tier matches |
 | Mistral Large 4 | 0.7 / 2.1 | 0.07 | 0.35 / 1.05 | Standard and cache listed; batch follows documented 50% discount |
-| Mistral Small 4 | 0.15 / 0.6 | 0.015 | 0.075 / 0.3 | Standard matches; cache uses documented 10% default, batch 50% |
-| Ministral 3 (3B) | 0.1 / 0.1 | 0.01 | 0.05 / 0.05 | Standard matches; cache uses documented 10% default, batch 50% |
+| Mistral Small 4 | 0.15 / 0.6 | Unverified | 0.075 / 0.3 | No model-specific cached rate in current table; batch 50% |
+| Ministral 3 (3B) | 0.1 / 0.1 | Unverified | 0.05 / 0.05 | No model-specific cached rate in current table; batch 50% |
 | DeepSeek V4 Pro | 1.32 / 3.96 | 0.044 | — | Peak rates match |
 | DeepSeek V4.1 Flash | 0.3 / 1.2 | 0.006 | — | Peak rates match |
 | Together Qwen3.5 9B | 0.17 / 0.25 | — | — | Together pricing matches |
 | Together DeepSeek V4.1 Flash 1214 | 0.24 / 0.96 | 0.0048 | — | Together pricing matches |
+| Together Kimi K3.1 Pro | 2 / 10 | 0.20 | — | Standard and cached rates listed; US-only inference is 1.25× |
+
+## Coverage review — 2026-12-21
+
+[DeepSeek's model list](https://api-docs.deepseek.com/api/list-models/) and [pricing](https://api-docs.deepseek.com/quick_start/pricing/) list Pro and Flash as distinct first-party models. Pro is classified as flagship and Flash as smallest. The legacy chat/reasoner names are aliases, so no distinct mid-tier was verified. Peak rates are used throughout.
+
+[Together's available models](https://docs.together.ai/docs/serverless/models) and [Kimi K3.1 Pro pricing guide](https://www.together.ai/blog/kimi-k3-1-pro-api) identify the serverless model `moonshotai/Kimi-K3.1-Pro`, with a 1,048,576-token context window. Standard input/output rates are $2/$10 per million, cached input $0.20. US-only inference costs 1.25× and reasoning tokens count as output. Batch eligibility and a cache minimum were not established for this model, so the engine does not estimate those discounts.
+
+[Mistral's current pricing table](https://docs.mistral.ai/inference/pricing?currency=usd) shows no cached rate for Small 4 or Ministral 3 (3B). The [general caching guide](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) describes a 10% default, but does not establish eligibility for these entries. Their cache savings are excluded until model-specific support is verified. Large 4 retains its explicitly listed rate.
 
 ## Together retirement check — 2026-12-21
 

@@ -264,7 +264,7 @@ describe("deterministic cost engine", () => {
     expect(result.totals.currentMonthlyCost - result.totals.optimizedMonthlyCost).toBeCloseTo(attributed, 10);
   });
 
-  it("reproduces the reported two-workload 98.58% example from the live catalog", () => {
+  it("reconciles the two-workload example without unverified Mistral cache discounts", () => {
     const result = optimizeWorkloads([
       workload({
         id: "browser-chat", modelId: IDS.frontier, providerId: "openai", taskType: "Chat",
@@ -282,14 +282,14 @@ describe("deterministic cost engine", () => {
     expect(MODEL_CATALOG.find((model) => model.id === IDS.mistral)?.pricing).toMatchObject({ inputPricePerMillionTokens: 0.7, outputPricePerMillionTokens: 2.1 });
     expect(result.workloads[0]?.recommendedModel?.id).toBe(IDS.mistralSmall);
     expect(result.workloads[0]?.currentCost).toBe(2_800);
-    expect(result.workloads[0]?.optimizedCost).toBeCloseTo(38.3625, 10);
+    expect(result.workloads[0]?.optimizedCost).toBeCloseTo(39.375, 10);
     expect(result.workloads[1]?.recommendedModel?.id).toBe(IDS.mistral);
     expect(result.workloads[1]?.currentCost).toBe(28);
     expect(result.workloads[1]?.optimizedCost).toBe(1.75);
     expect(result.totals.currentMonthlyCost).toBe(2_828);
-    expect(result.totals.optimizedMonthlyCost).toBeCloseTo(40.1125, 10);
-    expect(result.totals.monthlySavings).toBeCloseTo(2_787.8875, 10);
-    expect(result.totals.savingsPercent).toBeCloseTo(98.58159476661952, 10);
+    expect(result.totals.optimizedMonthlyCost).toBeCloseTo(41.125, 10);
+    expect(result.totals.monthlySavings).toBeCloseTo(2_786.875, 10);
+    expect(result.totals.savingsPercent).toBeCloseTo(2786.875 / 2828 * 100, 10);
   });
 
   it("evaluates a higher list-price model when its verified batch rate makes the combined strategy cheaper", () => {

@@ -1,6 +1,7 @@
 # TokenWise task quality heuristics
 
-**Reviewed:** 2026-12-17  
+**Reviewed:** 2026-12-21
+
 **Catalog:** `src/lib/tokenwise/model-catalog.ts`  
 **Implementation:** `src/lib/tokenwise/model-tiers.ts`
 
@@ -41,9 +42,10 @@ The engine applies a task-sensitive screen: flagship catalog entries are Frontie
 | Mistral — Mistral Large 4 | Frontier | Frontier | Frontier | Frontier | Frontier | Frontier | Provider describes it as capable for agentic coding and cybersecurity; independent aggregate leaderboard. |
 | Mistral — Mistral Small 4 | Capable | Capable | Capable | Unrated | Unrated | Unrated | Provider describes coding capability, but there is no comparable task-specific quality threshold. |
 | Mistral — Ministral 3 (3B) | Economical | Economical | Economical | Unrated | Unrated | Unrated | Smallest family; complex task categories excluded. |
-| DeepSeek — DeepSeek V4 Pro | Capable | Capable | Capable | Unrated | Unrated | Unrated | Separate first-party API model from Flash; its provider's agent benchmark results use specific harnesses and are not directly comparable to all task types. |
+| DeepSeek — DeepSeek V4 Pro | Frontier | Frontier | Frontier | Frontier | Frontier | Frontier | First-party flagship family; provider agent results use specific harnesses. Frontier is a screening designation, not measured task parity. |
 | DeepSeek — DeepSeek V4.1 Flash | Economical | Economical | Economical | Unrated | Unrated | Unrated | Fast/smallest catalog family. Provider-published evaluations are harness-specific and do not set equivalent-output thresholds. |
 | Together AI — Qwen3.5 9B | Economical | Economical | Economical | Unrated | Unrated | Unrated | Smallest family; complex task categories excluded. |
+| Together AI — Kimi K3.1 Pro | Frontier | Frontier | Frontier | Frontier | Frontier | Frontier | Together positions this as a frontier model for reasoning, coding and agents. Other task labels are family heuristics, not measured equivalence. |
 | Together AI — DeepSeek V4.1 Flash 1214 | Unrated | Unrated | Unrated | Unrated | Unrated | Unrated | No adequate quality evidence for this hosted serving configuration; upstream first-party results cannot be assumed to transfer. |
 
 ## Routing assumption
@@ -64,4 +66,6 @@ Routing is offered only when both the selected and alternate models independentl
 Candidate screening uses `qualityTierForTask` and the workload requirement. Frontier admits only Frontier. Good enough admits Frontier and Capable. Cheapest admits any rated tier. Unrated candidates are excluded. The selected model remains the baseline even if it does not meet the screen.
 
 The rules do not measure quality on a customer's prompts. The hosted Together DeepSeek entry is unrated. Qwen4 Max and Qwen3.8 Flash were removed from the active catalog after the December 21 [deprecation check](PRICING_SOURCES.md#together-retirement-check--2026-12-21).
+
+The 18 active entries span six providers. Five have all three catalog tiers. DeepSeek currently lists only Pro and Flash as distinct first-party models; legacy chat/reasoner aliases do not supply a third model. Its mid-tier remains unfilled. See [pricing evidence](PRICING_SOURCES.md#coverage-review--2026-12-21).
 

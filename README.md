@@ -22,12 +22,16 @@ TokenWise estimates AI API costs and identifies optimization options using a det
 
 ## Demo video
 
-Demo video link pending Step 12.
+Watch the [captioned product walkthrough](docs/demo/tokenwise-demo.mp4) (3 minutes 18 seconds, 1280 × 720). It shows manual calculation, the AI intake interface, an existing public report and its social preview. It does not submit a live Gemini extraction or send an email.
+
+The recording predates the catalog correction from 17 to 18 models.
+
+The [narration script](docs/demo/NARRATION.md) and [storyboard](docs/demo/STORYBOARD.md) accompany the silent video.
 
 ## Features
 
 - Multi-workload calculator with validation and local draft persistence.
-- Catalog-based estimates, quality-screened model alternatives, caching, batching and routing scenarios.
+- Catalog-based estimates across 18 models and six providers, quality-screened model alternatives, caching, batching and routing scenarios. Five providers cover all three catalog tiers; DeepSeek currently has only two verified distinct models.
 - Optional Gemini extraction with editable, source-labelled fields.
 - Private lead capture and opt-in transactional report emails through Brevo or Resend.
 - Unlisted, immutable report snapshots with copy, print and social preview support.

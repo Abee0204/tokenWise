@@ -1,5 +1,9 @@
 # Test verification
 
+## Step 13.1 — 2026-12-21
+
+The local suite passed 141 tests across 19 files. New checks cover distinct provider tiers, Kimi K3.1 Pro pricing and context, and exclusion of unverified Mistral cache discounts. The two-workload regression now reflects the conservative cache treatment. Lint passed with one existing unused-variable warning in the local verification script, and typecheck passed. Turbopack failed on sandbox loopback access (`EACCES`); the Webpack production build passed. No live provider or database requests were made.
+
 ## Step 11.1 local verification — 2026-12-21
 
 `npm test` passed 137 tests in 18 files, including a new regression check that retired Together model IDs cannot be selected for new calculations. Lint passed with one existing unused-variable warning in the local verification script. Typecheck and `git diff --check` passed. Turbopack hit sandbox loopback permission and Google Fonts fetch errors. The Webpack production build passed. No live provider or database requests were made.
@@ -44,7 +48,7 @@ The engine tests use synthetic prices and the current catalog IDs so mathematica
 - No cheaper alternative, zero-token boundary, 0–100 percentages and nonnegative costs.
 - Savings percent, annual savings, safe-integer/overflow rejection, deterministic JSON output and savings reconciliation.
 - Context-window and published long-prompt price-threshold screening.
-- Exact reproduction of the previously reported two-workload 98.58% sample using the current catalog values.
+- Reconciliation of the two-workload sample using current catalog prices and conservative cache eligibility.
 - DeepSeek Pro and Flash distinct model/pricing handling.
 - A higher-list-price model winning only when its explicit batch rate makes the combined strategy cheaper; its method attribution nets a model cost increase against later discounts.
 

@@ -10,6 +10,7 @@ export const AI_PROVIDERS = [
 ] as const satisfies readonly AIProvider[];
 
 const VERIFIED_ON = "2026-12-17";
+const COVERAGE_REVIEWED_ON = "2026-12-21";
 const OPENAI_PRICING = "https://developers.openai.com/api/docs/pricing";
 const ANTHROPIC_PRICING = "https://platform.claude.com/docs/en/about-claude/pricing";
 const GEMINI_PRICING = "https://ai.google.dev/gemini-api/docs/pricing";
@@ -379,10 +380,10 @@ export const MODEL_CATALOG = [
       inputPricePerMillionTokens: 0.15,
       outputPricePerMillionTokens: 0.6,
       promptCaching: {
-        availability: "supported",
-        readPricePerMillionTokens: 0.015,
+        availability: "unverified",
+        readPricePerMillionTokens: null,
         writeOptions: [],
-        notes: ["Mistral documents cached reads at 10% of standard input when no model-specific cached rate is listed. No separate cache-write price is listed."],
+        notes: ["The current model pricing table lists no cached-input rate. The general 10% guidance does not establish model-specific eligibility; cache savings are excluded."],
       },
       batch: {
         availability: "supported",
@@ -392,7 +393,7 @@ export const MODEL_CATALOG = [
       },
       restrictions: ["Regional inference adds a 10% premium."],
       pricingSourceUrl: MISTRAL_PRICING,
-      verifiedOn: VERIFIED_ON,
+      verifiedOn: COVERAGE_REVIEWED_ON,
     },
   }),
   model({
@@ -408,10 +409,10 @@ export const MODEL_CATALOG = [
       inputPricePerMillionTokens: 0.1,
       outputPricePerMillionTokens: 0.1,
       promptCaching: {
-        availability: "supported",
-        readPricePerMillionTokens: 0.01,
+        availability: "unverified",
+        readPricePerMillionTokens: null,
         writeOptions: [],
-        notes: ["The provider lists a cached-input price; it does not list a separate cache-write price."],
+        notes: ["The current model pricing table lists no cached-input rate. Model-specific eligibility is unverified; cache savings are excluded."],
       },
       batch: {
         availability: "supported",
@@ -421,7 +422,7 @@ export const MODEL_CATALOG = [
       },
       restrictions: ["Regional inference adds a 10% premium."],
       pricingSourceUrl: MISTRAL_PRICING,
-      verifiedOn: VERIFIED_ON,
+      verifiedOn: COVERAGE_REVIEWED_ON,
     },
   }),
   model({
@@ -430,7 +431,7 @@ export const MODEL_CATALOG = [
     displayName: "DeepSeek V4 Pro",
     providerId: "deepseek",
     category: "reasoning",
-    qualityTier: "mid-tier",
+    qualityTier: "flagship",
     contextWindowTokens: 1048576,
     pricing: {
       currency: "USD",
@@ -450,7 +451,7 @@ export const MODEL_CATALOG = [
       },
       restrictions: ["Rates shown are peak rates; off-peak rates are $0.66 input, $1.98 output, and $0.022 cache hit per million tokens."],
       pricingSourceUrl: DEEPSEEK_PRICING,
-      verifiedOn: VERIFIED_ON,
+      verifiedOn: COVERAGE_REVIEWED_ON,
     },
   }),
   model({
@@ -536,6 +537,35 @@ export const MODEL_CATALOG = [
       restrictions: ["Hosted by Together AI; the upstream model is MIT licensed.", "Rates are Together AI rates, not DeepSeek first-party API rates."],
       pricingSourceUrl: TOGETHER_PRICING,
       verifiedOn: VERIFIED_ON,
+    },
+  }),
+  model({
+    id: "together-ai:kimi-k3-1-pro",
+    apiModelId: "moonshotai/Kimi-K3.1-Pro",
+    displayName: "Kimi K3.1 Pro (Together AI)",
+    providerId: "together-ai",
+    category: "reasoning",
+    qualityTier: "flagship",
+    contextWindowTokens: 1048576,
+    pricing: {
+      currency: "USD",
+      inputPricePerMillionTokens: 2,
+      outputPricePerMillionTokens: 10,
+      promptCaching: {
+        availability: "supported",
+        readPricePerMillionTokens: 0.2,
+        writeOptions: [],
+        notes: ["Together documents automatic best-effort caching. No separate write price is listed."],
+      },
+      batch: {
+        availability: "unverified",
+        inputPricePerMillionTokens: null,
+        outputPricePerMillionTokens: null,
+        notes: ["Model-specific batch discount eligibility was not verified."],
+      },
+      restrictions: ["US-only inference costs 1.25 times the listed rates. Reasoning tokens are billed as output."],
+      pricingSourceUrl: "https://www.together.ai/blog/kimi-k3-1-pro-api",
+      verifiedOn: COVERAGE_REVIEWED_ON,
     },
   }),
 ] as const satisfies readonly AIModel[];
