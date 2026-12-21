@@ -1,5 +1,11 @@
 # Deterministic engine tests
 
+## Brevo transactional email
+
+The mocked Brevo suite covers provider selection, production configuration, concurrent claims, report links, rejection, timeouts and database update failure. Existing Resend tests remain in the suite. Automated tests never contact Brevo or Resend. One separately approved Brevo test to the configured sender returned HTTP 201 in 4,294 ms, and the user confirmed inbox delivery. Delivery to arbitrary recipients remains unverified.
+
+The full suite passed 131 tests. Lint passed with one existing warning in the local verification script, and typecheck passed. The default Turbopack build failed on sandbox loopback permissions and Google Fonts access. The Webpack production build passed.
+
 ## Run
 
 ```sh

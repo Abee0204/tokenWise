@@ -25,6 +25,12 @@ Step 9.3 adds `20261219000600_verify_report_association.sql`. Apply it after the
 | `GEMINI_API_KEY` | Dedicated server-only TokenWise key when approved |
 | `GEMINI_MODEL` | `gemini-3.1-flash-lite` |
 | `GEMINI_DAILY_BUDGET_MICROUSD` | Start at `1000000` ($1); maximum `5000000` |
+| `EMAIL_PROVIDER` | `resend` or `brevo`; defaults to `resend` |
+| `BREVO_ENABLED` | `false` until approved |
+| `BREVO_API_KEY` | Restricted server-only transactional key |
+| `BREVO_SENDER_EMAIL` | Verified Brevo sender address |
+| `BREVO_SENDER_NAME` | `TokenWise` |
+| `BREVO_SENDER_VERIFIED` | `true` only after verifying the sender |
 | `RESEND_ENABLED` | `false` initially |
 | `RESEND_API_KEY` | Server-only sending key when approved |
 | `RESEND_FROM_EMAIL` | Sender on a verified domain |
@@ -33,6 +39,8 @@ Step 9.3 adds `20261219000600_verify_report_association.sql`. Apply it after the
 Generate a rate-limit secret with a cryptographically secure random generator, for example `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` in a private terminal. Store secrets in Vercel's server environment settings. Never use `NEXT_PUBLIC_` for credentials.
 
 ## Activation
+
+For Brevo, set the selector and all Brevo variables in Vercel Production, then redeploy after approval. Sending requires `BREVO_ENABLED=true` and `BREVO_SENDER_VERIFIED=true`. Use a verified sender and monitor deliverability. Brevo may rewrite unauthenticated senders; the controlled test confirmed delivery to the sender only. Disable sending by setting `BREVO_ENABLED=false` and redeploying. No automatic fallback occurs.
 
 Gemini requires both switches to be true in the Vercel Production environment. Preview deployments cannot activate it. Confirm the Vercel proxy, database grants, rate limiting, budget RPCs, model pricing and dedicated key first. The server reserves the maximum request cost before generation, limits output and retains uncertain reservations. The application ceiling covers only usage through this application and its dedicated key. Configure provider-side billing alerts and limits where available. Recheck official model pricing before activation and when prices change.
 
@@ -44,7 +52,7 @@ After approval, enable one integration at a time in Vercel and redeploy. Existin
 
 After a separately approved deployment, verify the landing page, manual calculation, saved draft, unlisted report and preview, security headers and mobile layout. Check database permissions and rate-limit behavior with isolated synthetic records. Verify provider paths with mocks first; any live provider test requires separate approval.
 
-To stop new requests, set both Gemini switches and `RESEND_ENABLED` to `false`, then redeploy. For an urgent incident revoke the affected provider key and disable or protect old deployments that still hold old settings. Review uncertain email and budget states before any manual recovery. Roll back to a known safe deployment with compatible migrations and disabled integrations.
+To stop new requests, set both Gemini switches, `RESEND_ENABLED` and `BREVO_ENABLED` to `false`, then redeploy. For an urgent incident revoke the affected provider key and disable or protect old deployments that still hold old settings. Review uncertain email and budget states before any manual recovery. Roll back to a known safe deployment with compatible migrations and disabled integrations.
 
 ## References
 

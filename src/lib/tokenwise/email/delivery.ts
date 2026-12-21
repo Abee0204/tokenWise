@@ -3,12 +3,29 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { getSupabaseAdmin } from "../../supabase/server";
 import { renderReportEmail } from "./report-template";
+import { sendWithBrevo } from "./brevo";
 
 export type ReportEmailStatus = "pending" | "accepted" | "failed" | "uncertain";
 type StoredStatus = ReportEmailStatus | "sending" | "awaiting_integration" | "not_requested" | "sent";
 type Environment = Record<string, string | undefined>;
 
 export function emailConfiguration(env: Environment) {
+  const provider = env.EMAIL_PROVIDER?.trim() ?? "resend";
+  if (provider !== "resend" && provider !== "brevo") return { kind: "invalid" } as const;
+  if (provider === "brevo") {
+    if (env.BREVO_ENABLED !== "true") return { kind: "disabled" } as const;
+    const key = env.BREVO_API_KEY?.trim();
+    const from = env.BREVO_SENDER_EMAIL?.trim();
+    const senderName = env.BREVO_SENDER_NAME?.trim();
+    if (!key || !/^[A-Za-z0-9_-]{10,512}$/.test(key) || !from || !z.email().safeParse(from).success ||
+      !senderName || senderName.length > 100 || /[\r\n]/.test(senderName) ||
+      (env.NODE_ENV === "production" && (env.VERCEL !== "1" || env.VERCEL_ENV !== "production" ||
+        env.BREVO_SENDER_VERIFIED !== "true")) ||
+      (env.NODE_ENV !== "production" && env.NODE_ENV !== "development" && env.NODE_ENV !== "test")) {
+      return { kind: "invalid" } as const;
+    }
+    return { kind: "ready", provider: "brevo", key, from, senderName } as const;
+  }
   if (env.RESEND_ENABLED !== "true") return { kind: "disabled" } as const;
   const key = env.RESEND_API_KEY?.trim();
   const from = env.RESEND_FROM_EMAIL?.trim() ||
@@ -21,7 +38,7 @@ export function emailConfiguration(env: Environment) {
     (email.toLowerCase().endsWith("@resend.dev") && env.NODE_ENV !== "development")) {
     return { kind: "invalid" } as const;
   }
-  return { kind: "ready", key, from } as const;
+  return { kind: "ready", provider: "resend", key, from } as const;
 }
 
 export type EmailStore = {
@@ -61,7 +78,7 @@ export const emailDeliveryStore: EmailStore = {
 };
 
 type SendResult = { data: { id: string } | null; error: { statusCode?: number | null } | null };
-type Send = (config: { key: string; from: string }, email: {
+type Send = (config: { key: string; from: string; provider?: "resend" | "brevo"; senderName?: string }, email: {
   to: string; subject: string; html: string; text: string; idempotencyKey: string;
 }) => Promise<SendResult>;
 
@@ -73,9 +90,12 @@ const sendWithResend: Send = async (config, email) => {
   return { data, error };
 };
 
+const sendSelected: Send = (config, email) => config.provider === "brevo"
+  ? sendWithBrevo(config, email) : sendWithResend(config, email);
+
 // A claimed message is never automatically reclaimed after an ambiguous outcome.
 export function createReportDelivery(
-  storage: EmailStore = emailDeliveryStore, send: Send = sendWithResend, env: Environment = process.env,
+  storage: EmailStore = emailDeliveryStore, send: Send = sendSelected, env: Environment = process.env,
 ) {
   return async (id: string, recipient: string, snapshot: unknown, reportUrl?: string): Promise<ReportEmailStatus> => {
     const config = emailConfiguration(env);
@@ -99,7 +119,8 @@ export function createReportDelivery(
     let messageId: string | undefined;
     try {
       const result = await send(config, { to: recipient, ...message, idempotencyKey: `tokenwise-report/${id}` });
-      if (result.data?.id && result.data.id.length <= 128) {
+      if (result.data?.id && result.data.id.length <= 128 &&
+        Array.from(result.data.id).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)) {
         outcome = "accepted";
         messageId = result.data.id;
       } else if (result.error?.statusCode && [400, 401, 403, 404, 422, 429].includes(result.error.statusCode)) {

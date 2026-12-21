@@ -4,11 +4,23 @@ Report email is opt-in. The lead handler saves the validated, server-computed sn
 
 ## Configuration
 
-Set these server-only variables in `.env.local` or the deployment's secret settings.
+Set these server-only variables in `.env.local` or the deployment's secret settings. Select `EMAIL_PROVIDER=brevo` or `EMAIL_PROVIDER=resend`. An unset selector defaults to Resend for existing deployments. Unknown values disable sending. Only the selected provider is used.
+
+## Brevo
+
+Set `BREVO_ENABLED=true`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME`. Production also requires `BREVO_SENDER_VERIFIED=true` and Vercel Production. This flag is an operator attestation that the sender was verified in Brevo. Use a restricted transactional API key. Keep `BREVO_ENABLED=false` until activation is approved.
+
+The server posts HTML and plain text to [Brevo's transactional API](https://developers.brevo.com/reference/send-transac-email) with an eight-second timeout and no retries. A 201 response with a message ID records provider acceptance. A timeout, missing ID or ambiguous server error remains uncertain. There is no automatic provider fallback. Database claims prevent repeat attempts. Brevo documents a 30-minute idempotency key for [batch requests](https://developers.brevo.com/docs/heterogenous-versions-batch-emails); this single-message integration does not rely on it.
+
+Brevo may rewrite unauthenticated senders, and free-domain addresses can be filtered or rejected. Domain authentication is recommended for reliable delivery. The controlled test sent to the configured sender returned 201 and the user confirmed inbox delivery. Delivery to arbitrary recipients remains unverified. See [Brevo sender guidance](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders).
+
+The existing `resend_message_id` column stores the selected provider's message ID for both providers. No migration is required. This legacy column name does not identify the provider, so check the selected provider and its dashboard when reviewing uncertain records.
+
+## Resend
 
 | Variable | Purpose |
 | --- | --- |
-| `RESEND_ENABLED` | Set exactly `true` to enable sending. Defaults to disabled. |
+| `RESEND_ENABLED` | Set exactly `true` to enable Resend when selected. Defaults to disabled. |
 | `RESEND_API_KEY` | Resend sending key. Keep it out of source control and client variables. |
 | `RESEND_FROM_EMAIL` | Sender such as `TokenWise <reports@your-verified-domain.com>`. |
 
@@ -18,7 +30,7 @@ In development, an omitted sender defaults to `TokenWise <onboarding@resend.dev>
 
 Report requests start in `pending`. With sending enabled and valid configuration, a conditional database update claims the row as `sending` before calling Resend. The lead UUID forms the idempotency key. A successful API response stores the message ID and changes the state to `accepted`. This means the provider accepted the request, not that the recipient received it. No delivery webhook is implemented.
 
-Definite client rejections become `failed`. Timeouts, network errors and ambiguous responses become `uncertain`. A failed final database update may leave the row in `sending` or already `accepted`. A crash after claiming can also leave `sending`. Neither `sending` nor `uncertain` is automatically reclaimed. When available, a restricted server error log records the lead and provider UUIDs after an acceptance update failure. Check the database and Resend dashboard before deciding on recovery. A lead remains saved when email fails.
+Definite client rejections become `failed`. Timeouts, network errors and ambiguous responses become `uncertain`. A failed final database update may leave the row in `sending` or already `accepted`. A crash after claiming can also leave `sending`. Neither `sending` nor `uncertain` is automatically reclaimed. Check the database and the selected provider's dashboard before deciding on recovery. A lead remains saved when email fails.
 
 Resend retains idempotency keys for 24 hours and requires the same payload for a repeated key. The database claim remains the primary duplicate protection beyond that window. There is no background retry worker. Disabled or invalid configuration leaves requests pending and tells the user delivery is unavailable. Historical `awaiting_integration` rows are eligible for a claim only if their original submission is repeated; there is no bulk sending.
 
@@ -36,7 +48,7 @@ One explicitly approved live test used the Resend testing sender and the registe
 
 Sending was enabled only in the one-shot test process. The local configuration remains `RESEND_ENABLED=false`. Do not rerun `supabase/tests/send-one-report.mjs` after this test. Its explicit approval flag, isolated-project check, fresh submission ID check and one-request network guard are safeguards for future separately approved tests.
 
-Production requires a verified sending domain and a sender on that domain. The testing sender cannot deliver to arbitrary recipients. Production delivery also needs an operational process for pending and uncertain requests and, if delivery confirmation is needed, verified provider webhooks.
+Resend production requires a verified sending domain and a sender on that domain. Its testing sender cannot deliver to arbitrary recipients. Production delivery also needs an operational process for pending and uncertain requests and, if delivery confirmation is needed, verified provider webhooks.
 
 ## Public report links
 
