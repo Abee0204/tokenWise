@@ -210,3 +210,21 @@ The landing page and calculator loaded in the browser. One authorized synthetic 
 The review offered append and replace. After confirming replacement of the empty draft, the calculator showed the imported values and waited for Calculate savings. The resulting estimate showed $216.00 current monthly cost, $2.95 optimized monthly cost, $213.05 monthly savings and $2,556.64 annual savings. Browser warning and error logs were empty.
 
 The successful UI response is consistent with the handler's HTTP 200 success path. Direct network status and request latency were not exposed by the browser tooling. No raw response body was captured. No authorized read-only production database connection was available to verify reservation, reconciliation, usage or the intended $1 daily limit. No retry, email, lead or public report was submitted.
+
+### Controlled production Brevo report request — 2026-12-21
+
+The production landing page and calculator loaded. One authorized synthetic manual calculation showed $216.00 current monthly cost, $2.95 optimized cost, $213.05 monthly savings and $2,556.64 annual savings. Email and public-link consent were selected for one submission.
+
+The form displayed “We could not confirm the save.” No retry was made. Browser warning and error logs were empty. The browser did not expose the HTTP status or latency. Lead persistence, report publication, Brevo acceptance and the report UUID remain unverified. No authorized read-only production database connection was available. The public GitHub Actions API returned 404, so the latest run status could not be verified.
+
+The recipient subsequently supplied a link from the email, indicating inbox receipt. The Brevo tracking destination displayed a 404 page. No tracking token was retained.
+
+The recipient then supplied direct report ID `58235945-c54f-48fc-852b-37a52a3b55b5`. The public page loaded without authentication and displayed the same $216.00 current cost, $2.95 optimized cost, $213.05 monthly savings and $2,556.64 annual savings. No contact information or private workload names appeared in the rendered page. Browser warning and error logs were empty.
+
+## Step 10.7 email workflow regression
+
+The prior production investigation confirmed an accepted lead, a stored provider message ID, a Brevo delivery event and a working associated public report. The browser interruption and tracking-link 404 remain unclassified. The timeout explanation is a hypothesis.
+
+Local regression tests cover lost and malformed responses, confirmed rejections, stable submission IDs, concurrent submission guards and consented direct URL visibility in both email formats. Provider calls are mocked. No live email or Gemini requests were made for this change.
+
+The local suite passed 136 tests across 18 files. Lint passed with one existing unused-variable warning in `.verification/production-gemini-once.mjs`. Type checking and the Webpack production build passed. The default Turbopack build failed on sandbox loopback access and Google Fonts fetches. No production retest was performed.

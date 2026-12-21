@@ -117,3 +117,15 @@ Mobile Lighthouse scored the landing page 100 performance, 100 accessibility and
 After the configuration review and redeployment, one authorized synthetic submission returned a reviewable workload in the production calculator. The UI success is consistent with the application’s HTTP 200 path. Direct network status and latency were unavailable. The imported workload calculated successfully only after manual confirmation. Browser warning and error logs were empty.
 
 The deployed Git revision could not be independently verified without authorized Vercel access. No authorized read-only production database connection was available, so budget reservation, reconciliation, actual usage and the intended $1 limit remain unverified. No environment settings were changed and no additional extraction was attempted. The earlier 404 DISABLED result remains recorded above.
+
+## Controlled production email verification — 2026-12-21
+
+The landing page and calculator loaded. A single authorized report request returned a UI message that the save could not be confirmed. No retry was made. The browser showed no warning or error logs. The HTTP status, latency, report UUID, public report access and database delivery state could not be independently verified. The public GitHub Actions API returned 404. Review the production function logs and private lead delivery state with authorized access before any further submission. A timed-out request may still have reached the server.
+
+The recipient supplied an email link after the request. It opened a Brevo tracking page displaying 404. The tracking link was not stored in this repository.
+
+The direct report `58235945-c54f-48fc-852b-37a52a3b55b5` subsequently loaded publicly with matching financial values and no visible private contact information. The original form failure and tracking-link 404 remain unclassified. Review authorized production logs and delivery state before further testing.
+
+## Step 10.7 email workflow follow-up
+
+The production lead was accepted, its provider message ID was present, and Brevo recorded delivery. The direct public report loaded successfully. The earlier UI interruption and tracking-link 404 have no confirmed root cause. The lead route now requests a 60-second execution limit and the client waits 70 seconds. Verify that the deployment plan permits the configured duration. The direct report URL is visible in the email when publication was requested. Brevo may still rewrite links; account tracking settings have not been verified. No production settings were changed.

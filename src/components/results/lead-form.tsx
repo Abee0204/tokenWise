@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { SPEND_BANDS, type LeadIntent } from "@/lib/tokenwise/leads/schema";
 import type { WorkloadInput } from "@/lib/tokenwise/types";
 import { reportRequestFeedback } from "@/lib/tokenwise/leads/feedback";
+import { createSubmissionGuard, submitLeadRequest, UNCERTAIN_SUBMISSION } from "@/lib/tokenwise/leads/submission";
 
 const contactSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
@@ -42,52 +43,36 @@ const actions: Record<LeadIntent, { button: string; consent: string; success: st
 export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads: WorkloadInput[] }) {
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
-  const pending = useRef(false);
-  const submission = useRef<{ fingerprint: string; id: string } | null>(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Contact>({
+  const [pending, setPending] = useState(false);
+  const [submission] = useState(createSubmissionGuard);
+  const { register, handleSubmit, formState: { errors } } = useForm<Contact>({
     resolver: zodResolver(contactSchema),
     defaultValues: { email: "", company: "", role: "", spendBand: "", consent: false, publishReport: false },
   });
 
   async function submit(values: Contact) {
-    if (pending.current) return;
-    pending.current = true;
     setStatus("idle");
-    try {
-      const payload = {
+    const payload = {
         email: values.email, company: values.company || undefined, role: values.role || undefined,
         spendBand: values.spendBand || undefined, consent: true, intent, workloads,
         publishReport: intent === "save-report" && values.publishReport,
-      };
-      const fingerprint = JSON.stringify(payload);
-      if (!submission.current || submission.current.fingerprint !== fingerprint) {
-        submission.current = { fingerprint, id: crypto.randomUUID() };
-      }
-      const response = await fetch("/api/leads", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, submissionId: submission.current.id }),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (response.ok) {
-        const result = await response.json() as { emailStatus?: string };
+    };
+    const id = submission.begin(JSON.stringify(payload));
+    if (!id) return;
+    setPending(true);
+    try {
+      const result = await submitLeadRequest(payload, id);
+      if (result.kind === "saved") {
         setMessage(intent !== "save-report" ? actions[intent].success : reportRequestFeedback(result.emailStatus));
         setStatus("saved");
         return;
       }
-      const failure = await response.json().catch(() => null) as { error?: { code?: string } } | null;
-      setMessage(failure?.error?.code === "PUBLICATION_UNAVAILABLE"
-        ? "The shareable report could not be published. Your contact may already be saved. Retry or uncheck the report link option."
-        : failure?.error?.code === "PUBLICATION_RATE_LIMITED"
-          ? "The report publication limit was reached. Retry later or uncheck the report link option."
-          : response.status === 429
-        ? "Too many requests. Please try again after the rate limit resets."
-        : response.status === 400 ? "The request could not be validated. Recalculate and check your details."
-          : "Your request could not be saved. Please try again later.");
+      setMessage(result.kind === "failure" ? result.message : UNCERTAIN_SUBMISSION);
       setStatus("error");
     } catch {
-      setMessage("We could not confirm the save. You can retry safely with the same details.");
+      setMessage(UNCERTAIN_SUBMISSION);
       setStatus("error");
-    } finally { pending.current = false; }
+    } finally { submission.end(); setPending(false); }
   }
 
   if (status === "saved") return <p className="lead-feedback" role="status">{message}</p>;
@@ -128,8 +113,8 @@ export function LeadForm({ intent, workloads }: { intent: LeadIntent; workloads:
         <p id="lead-publication-help" className="lead-privacy">Anyone with this link can view your optimization report. Your email address and company details will not be included.</p>
       </div>}
       {errors.consent && <span id="lead-consent-error" className="lead-error">{errors.consent.message}</span>}
-      <button type="submit" className="report-print-button" disabled={isSubmitting}>
-        {isSubmitting ? "Saving request…" : actions[intent].button}
+      <button type="submit" className="report-print-button" disabled={pending}>
+        {pending ? "Saving request…" : actions[intent].button}
       </button>
       {status === "error" && <p className="lead-error" role="alert">{message}</p>}
     </form>

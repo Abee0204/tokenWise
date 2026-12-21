@@ -81,7 +81,7 @@ export function renderReportEmail(snapshot: unknown, reportUrl?: string) {
 <p style="color:#A4A16A;font-size:14px;margin:0">TOKENWISE</p>
 <h1 style="font-family:Georgia,serif;font-size:30px;color:#E8D4B9">Your AI cost analysis</h1>
 ${figures.map(([label, value]) => `<p style="margin:8px 0">${escapeHtml(label)} <strong style="font-family:Consolas,monospace">${escapeHtml(value)}</strong></p>`).join("")}
-${link ? `<p style="margin:20px 0 6px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#A4A16A;color:#2C2018;padding:12px 18px;font-weight:bold;text-decoration:none">View full optimization report</a></p><p style="color:#BBA78F">Anyone with the link can view this report.</p>` : ""}
+${link ? `<p style="margin:20px 0 6px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#A4A16A;color:#2C2018;padding:12px 18px;font-weight:bold;text-decoration:none">View full optimization report</a></p><p style="color:#BBA78F">Anyone with the link can view this report.</p><p style="color:#E8D4B9;word-break:break-all">Copy this direct report URL:<br>${escapeHtml(link)}</p>` : ""}
 <h2 style="font-family:Georgia,serif">Workload recommendations</h2>
 ${workloads.map((lines) => `<p style="border-top:1px solid #78604A;padding-top:12px">${lines.map(escapeHtml).join("<br>")}</p>`).join("")}
 <h2 style="font-family:Georgia,serif">Limitations</h2>

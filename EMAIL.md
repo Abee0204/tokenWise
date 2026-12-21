@@ -61,3 +61,19 @@ Publication failures stop the email attempt and can be retried with the same sub
 Apply the new publication-consent migration before deploying this code. Sending remains controlled by `RESEND_ENABLED`; keep it false until separately approved. No live email was sent for Step 9.2.
 
 The isolated Step 9.2 verification exercised the real lead, publication and delivery-claim database paths with a mocked Resend acceptance. Concurrent submissions produced one mocked send and one stored association. Both email formats contained the configured trusted origin and the same stored financial figures. No live email was sent.
+
+## Controlled production Brevo verification — 2026-12-21
+
+One authorized report request was submitted through the production calculator with separate email and publication consent. The UI could not confirm the save. No retry was made. The earlier standalone Brevo test confirmed delivery to the configured sender. No recipient address is recorded here.
+
+The recipient supplied an email tracking link and then direct report ID `58235945-c54f-48fc-852b-37a52a3b55b5`, indicating inbox receipt. The tracking page displayed 404, while the direct public report loaded with matching values. The stored provider message ID and delivery state were not independently checked.
+
+The recipient later supplied a link from the received email, indicating inbox receipt. The link led to a Brevo tracking page displaying 404. The application response, stored provider message ID and direct report URL remain unverified. Avoid resubmitting until the original request is investigated.
+
+## Production workflow follow-up — Step 10.7
+
+Read-only inspection confirmed the lead was accepted with a provider message ID, the associated public report existed, and Brevo recorded delivery. The original browser interruption remains unexplained. The client previously stopped waiting after 15 seconds, shorter than the sequential server operations can take.
+
+The lead route now declares a 60-second maximum duration. Database calls have five-second timeouts and the provider has an eight-second timeout. The longest path includes up to seven database calls before sending, the send, and a final database update, totaling 48 seconds before processing overhead. The client waits up to 70 seconds to allow for server completion and response transit. An interrupted or unconfirmed response now advises checking the inbox and spam folder before trying again. The same submission ID is retained for unchanged details, and pending submissions are guarded. No automatic retry is made.
+
+With publication consent, the HTML and plain-text email both show the complete direct report URL. The HTML button may still be rewritten by Brevo. The direct report worked while the supplied tracking link returned 404; the cause of the tracking failure remains unconfirmed. [Brevo's per-contact tracking consent](https://help.brevo.com/hc/en-us/articles/37114679474706-About-email-tracking-pixels-and-the-CNIL-recommendation-in-Brevo) depends on account settings. Compatibility with this account has not been established, so the integration does not change tracking consent or contact records.

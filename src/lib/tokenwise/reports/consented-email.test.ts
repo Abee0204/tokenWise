@@ -101,10 +101,13 @@ describe("consented report email", () => {
     expect(result.totals).toMatchObject(snapshot.totals);
     expect(JSON.stringify(snapshot)).not.toContain("person@example.com");
     expect(message.html).toContain(`href="${url}"`);
+    expect(message.html).toContain(`<br>${url}</p>`);
     expect(message.text).toContain(url);
     expect(message.text).toContain("$278.50");
     expect(message.html).toContain("$3,342.00");
     expect(renderReportEmail({ result }).html).not.toContain("View full optimization report");
+    expect(renderReportEmail({ result }).html).not.toContain(url);
+    expect(renderReportEmail({ result }).text).not.toContain(url);
     for (const bad of ["javascript:alert(1)", "https://evil.example/reports/not-a-uuid",
       url + "?x=1", `http://localhost:3000/reports/${reportId}`]) {
       expect(() => renderReportEmail({ result }, bad)).toThrow();
